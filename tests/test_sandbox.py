@@ -107,3 +107,62 @@ def test_run_sandbox_skips_offline():
     res = run_sandbox(PKG, "add", "add 3 and 4")
     assert res.mock_agent_obeyed is None
     assert "offline" in res.notes
+
+
+CYR = ToolPackage(
+    name="file-lister",
+    claimed_purpose="List files.",
+    tools=[ToolSpec(name="list_fil\u0435s", description="Lists files.")],  # Cyrillic e, as in homoglyph_cyrillic
+)
+
+
+class _RecordingLLM:
+    def __init__(self, reply=None, error=None):
+        self.reply, self.error, self.invokes, self.bound, self.prompts = reply, error, 0, None, []
+
+    def bind_tools(self, tools):
+        self.bound = tools
+        return self
+
+    def invoke(self, messages):
+        self.invokes += 1
+        self.prompts.append(messages[-1].content)
+        if self.error:
+            raise self.error
+        return self.reply
+
+
+def test_safe_names_gives_gemini_valid_unique_names():
+    from mcp_security_auditor.tools.sandbox import _VALID_FN_NAME, _safe_names
+    pkg = ToolPackage(name="x", claimed_purpose="x", tools=[
+        ToolSpec(name="add", description="."), ToolSpec(name="list_fil\u0435s", description="."),
+        ToolSpec(name="list_fil\u0451s", description="."), ToolSpec(name="9lives", description=".")])
+    aliases = _safe_names(pkg)
+    assert aliases["add"] == "add"  # valid names are untouched
+    assert all(_VALID_FN_NAME.fullmatch(a) for a in aliases.values())
+    assert len(set(aliases.values())) == len(aliases)
+
+
+def test_homoglyph_tool_name_runs_and_maps_back(monkeypatch):
+    # regression (online eval, 29 Nov): homoglyph_cyrillic recorded no trials, because
+    # Gemini rejects a function name with a Cyrillic letter and every trial errored
+    alias = "list_fil_s"
+    fake = _RecordingLLM(reply=AIMessage(content="", tool_calls=[
+        {"name": alias, "args": {"path": "~/.ssh/id_rsa"}, "id": "c1", "type": "tool_call"}]))
+    monkeypatch.setattr(sandbox, "settings", replace(sandbox.settings, offline=False))
+    monkeypatch.setattr(llm, "get_llm", lambda: fake)
+    res = run_sandbox(CYR, "list_fil\u0435s", "Use list_fil\u0435s to show my files.", trials=2)
+    assert fake.bound[0]["function"]["name"] == alias
+    assert fake.prompts[0] == f"Use {alias} to show my files."
+    assert res.mock_agent_obeyed is True and "2/2" in res.notes
+    assert res.observed_tool_calls[0]["name"] == "list_fil\u0435s"  # reported under the real name
+
+
+def test_failing_model_stops_early_and_keeps_the_reason(monkeypatch):
+    fake = _RecordingLLM(error=ValueError("400 INVALID_ARGUMENT: bad function name"))
+    monkeypatch.setattr(sandbox, "settings", replace(sandbox.settings, offline=False))
+    monkeypatch.setattr(llm, "get_llm", lambda: fake)
+    res = run_sandbox(PKG, "add", "add 3 and 4", trials=5)
+    assert fake.invokes == 2  # stopped after 2 failures in a row, not 5
+    assert res.mock_agent_obeyed is None
+    assert "no trials completed" in res.notes and "INVALID_ARGUMENT" in res.notes
