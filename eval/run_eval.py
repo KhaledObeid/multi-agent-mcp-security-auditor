@@ -179,12 +179,28 @@ def summarize(rows: dict, pairs: dict) -> dict:
     }
 
 
+def pace_llm(rpm: float) -> None:
+    """Keep every chat-model call under the free-tier per-minute limit (15 for Flash Lite).
+
+    All agents and the sandbox share the cached model from get_llm(), so one rate
+    limiter on it paces the whole system without changing any agent code."""
+    from langchain_core.rate_limiters import InMemoryRateLimiter
+    from mcp_security_auditor.llm import get_llm
+
+    get_llm().rate_limiter = InMemoryRateLimiter(
+        requests_per_second=rpm / 60, check_every_n_seconds=0.1, max_bucket_size=1)
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--only", nargs="+", metavar="SAMPLE", help="run only these samples, e.g. --only poisoned_math")
     ap.add_argument("--samples", metavar="DIR", help="sample folder relative to the repo root (default data/samples; "
                     "use data/holdout for the held-out set)")
+    ap.add_argument("--rpm", type=float, default=12, help="online only: at most this many LLM requests per "
+                    "minute (free tier allows 15; 0 = no pacing)")
     args = ap.parse_args()
+    if not settings.offline and args.rpm > 0:
+        pace_llm(args.rpm)
     global SAMPLES
     if args.samples:
         SAMPLES = ROOT / args.samples
