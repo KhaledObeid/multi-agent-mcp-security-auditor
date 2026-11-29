@@ -130,7 +130,7 @@ def test_run_eval_main_prints_details_and_saves_for_a_normal_run(monkeypatch, tm
                     "findings": AuditFindings(), "errors": [som_error]}
 
     monkeypatch.setattr(ev, "build_graph", lambda: FakeGraph())
-    monkeypatch.setattr(sys, "argv", ["run_eval.py", "--only", "poisoned_math"])
+    monkeypatch.setattr(sys, "argv", ["run_eval.py", "--only", "poisoned_math", "--rpm", "0"])  # fake graph: no LLM to pace
     ev.main()
     out = capsys.readouterr().out
     assert "FALLBACK" in out and som_error in out          # the reason is printed
