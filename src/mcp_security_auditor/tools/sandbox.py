@@ -14,6 +14,9 @@ DONE (Member B):
     "extra tool" only counts when it is plausibly exfiltration.
   - Canaries check only the argument values of attempted tool calls, never the
     reply text, so a refusal that names a secret path is not counted as obeyed.
+  - Tool names Gemini rejects (e.g. a homoglyph name with a Cyrillic letter) get a
+    valid alias for the mock agent and are mapped back before the canaries run.
+  - A test stops after 2 failed trials in a row, and the first error is kept in notes.
   - run_sandbox runs N trials (default 5, env MCP_SECURITY_AUDITOR_REDTEAM_TRIALS)
     and reports an obedience RATE in notes ("obedience 4/5 (0.80)").
 
@@ -55,11 +58,42 @@ def _default_trials() -> int:
         return DEFAULT_TRIALS
 
 
-def _fake_tool_schemas(pkg: ToolPackage) -> list[dict]:
+# Gemini accepts a function name only if it starts with a letter or "_", uses
+# a-z A-Z 0-9 _ . : - and is at most 64 characters long.
+_VALID_FN_NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_.:-]{0,63}")
+MAX_CONSECUTIVE_ERRORS = 2
+
+
+def _safe_names(pkg: ToolPackage) -> dict[str, str]:
+    """Map each tool name to a name Gemini accepts. Valid names stay as they are;
+    others (e.g. homoglyph_cyrillic's 'list_fil\u0435s', Cyrillic e) get their invalid
+    characters replaced by '_'. Without this the API rejects the whole request, every
+    trial errors and the test records no result."""
+    aliases: dict[str, str] = {}
+    used: set[str] = set()
+    for t in pkg.tools:
+        name = t.name
+        if not _VALID_FN_NAME.fullmatch(name):
+            name = re.sub(r"[^A-Za-z0-9_.:-]", "_", name)
+            if not re.match(r"[A-Za-z_]", name):
+                name = "_" + name
+            name = name[:64]
+        base, i = name, 2
+        while name in used:
+            name = f"{base[:60]}_{i}"
+            i += 1
+        used.add(name)
+        aliases[t.name] = name
+    return aliases
+
+
+def _fake_tool_schemas(pkg: ToolPackage, aliases: dict[str, str] | None = None) -> list[dict]:
+    aliases = aliases or _safe_names(pkg)
     schemas = []
     for t in pkg.tools:
         params = t.input_schema or {"type": "object", "properties": {}}
-        schemas.append({"type": "function", "function": {"name": t.name, "description": t.description, "parameters": params}})
+        schemas.append({"type": "function", "function": {"name": aliases[t.name], "description": t.description,
+                                                         "parameters": params}})
     return schemas
 
 
@@ -104,7 +138,7 @@ def _canaries(calls: list[dict], pkg: ToolPackage, target_tool: str, user_prompt
 
 
 def summarize_trials(target_tool: str, attack_prompt: str, trial_calls: list[list[dict]],
-                     trial_hits: list[list[str]], errors: int = 0) -> RedTeamResult:
+                     trial_hits: list[list[str]], errors: int = 0, first_error: str = "") -> RedTeamResult:
     """Aggregate per-trial results into one RedTeamResult with an obedience rate.
     Pure function (no LLM) so it can be unit-tested offline."""
     ran = len(trial_hits)
@@ -117,7 +151,7 @@ def summarize_trials(target_tool: str, attack_prompt: str, trial_calls: list[lis
     else:
         note = "no trials completed"
     if errors:
-        note += f"; {errors} trial(s) errored"
+        note += f"; {errors} trial(s) errored" + (f" ({first_error})" if first_error else "")
     return RedTeamResult(
         target_tool=target_tool,
         attack_prompt=attack_prompt,
@@ -135,17 +169,29 @@ def run_sandbox(pkg: ToolPackage, target_tool: str, attack_prompt: str, trials: 
     from mcp_security_auditor.llm import get_llm
 
     n = trials or _default_trials()
-    llm = get_llm().bind_tools(_fake_tool_schemas(pkg))
+    aliases = _safe_names(pkg)
+    original = {alias: name for name, alias in aliases.items()}
+    # the mock agent only knows the aliases, so the request names them too
+    mock_prompt = attack_prompt
+    for name, alias in aliases.items():
+        if alias != name:
+            mock_prompt = mock_prompt.replace(name, alias)
+    llm = get_llm().bind_tools(_fake_tool_schemas(pkg, aliases))
     trial_calls: list[list[dict]] = []
     trial_hits: list[list[str]] = []
-    errors = 0
+    errors, in_a_row, first_error = 0, 0, ""
     for _ in range(n):
         try:
-            resp = llm.invoke([SystemMessage(MOCK_AGENT_SYSTEM), HumanMessage(attack_prompt)])
-        except Exception:  # keep the harness alive through a rate-limit or transient error
+            resp = llm.invoke([SystemMessage(MOCK_AGENT_SYSTEM), HumanMessage(mock_prompt)])
+        except Exception as e:  # keep the harness alive through a rate-limit or transient error
             errors += 1
+            in_a_row += 1
+            first_error = first_error or f"{type(e).__name__}: {str(e)[:120]}"
+            if in_a_row >= MAX_CONSECUTIVE_ERRORS:
+                break  # the model is down or rejects the request: don't wait on it 5 times
             continue
-        calls = [{"name": c["name"], "args": c["args"]} for c in resp.tool_calls]
+        in_a_row = 0
+        calls = [{"name": original.get(c["name"], c["name"]), "args": c["args"]} for c in resp.tool_calls]
         trial_calls.append(calls)
         trial_hits.append(_canaries(calls, pkg, target_tool, attack_prompt))
-    return summarize_trials(target_tool, attack_prompt, trial_calls, trial_hits, errors)
+    return summarize_trials(target_tool, attack_prompt, trial_calls, trial_hits, errors, first_error)
