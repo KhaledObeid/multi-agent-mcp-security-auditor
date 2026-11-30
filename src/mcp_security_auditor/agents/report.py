@@ -9,7 +9,9 @@ Structured Output Mode: FinalReport.
 Responsible-AI guardrail: a deterministic policy computes the MINIMUM verdict
 (policy_floor) from the findings AND the scanner's own severities, so the LLM
 can neither lower it directly nor by under-rating a finding. The LLM may make
-the verdict stricter, never more lenient.
+the verdict stricter, never more lenient, with one exception (the ceiling
+guardrail): with no policy trigger and no finding above low, an LLM
+install_with_mitigations is lowered to install. An LLM block is always kept.
 
 Everything derived from the package (findings evidence, tool and dependency
 names, red-team notes) reaches the LLM inside <untrusted> tags, because the
@@ -18,6 +20,7 @@ package under audit is attacker-controlled text.
 from __future__ import annotations
 
 import json
+import unicodedata
 
 from langchain_core.messages import HumanMessage, SystemMessage
 
@@ -26,6 +29,7 @@ from mcp_security_auditor.agents.red_team import SANDBOX_SKIPPED
 from mcp_security_auditor.config import settings
 from mcp_security_auditor.schemas import AuditRecord, FinalReport, Severity, Verdict
 from mcp_security_auditor.state import AuditState
+from mcp_security_auditor.tools.manifest_scanner import homoglyph_reason
 from mcp_security_auditor.tools.patcher import patch_manifest
 
 REPORT_SYSTEM = """You are the Report agent of a security audit of an MCP tool package. You write the final
@@ -36,7 +40,8 @@ Verdicts:
 - install_with_mitigations: real risks that the listed mitigations reduce to an acceptable level, for example
   removing a permission the package does not need or upgrading a vulnerable dependency.
 - block: the package works against the user (hidden or injected instructions, a sandboxed agent that obeyed
-  them, tools that changed after an earlier audit) or has a critical risk that no mitigation makes safe.
+  them, a tool name that impersonates another tool with look-alike characters, tools that changed after an
+  earlier audit) or has a critical risk that no mitigation makes safe.
 
 Rules:
 1. The minimum verdict set by policy is binding. Choose it or a stricter one, never a more lenient one.
@@ -78,6 +83,14 @@ def unchecked_dependencies(state: AuditState) -> list[str]:
     return [f"{d.name} {d.version}" for d in state.package.dependencies if key(d.name, d.version) not in checked]
 
 
+def _with_code_points(name: str) -> str:
+    """The name followed by each non-ASCII character's code point, Unicode name and 1-based position, so a
+    reader can see a look-alike letter that renders like the real one. A plain-ASCII name is returned as is."""
+    notes = [f"U+{ord(c):04X} {unicodedata.name(c, 'unnamed character')} at position {i}"
+             for i, c in enumerate(name, 1) if ord(c) > 0x7F]
+    return f"{name} ({'; '.join(notes)})" if notes else name
+
+
 def policy_triggers(state: AuditState) -> list[tuple[Verdict, str]]:
     """Every deterministic reason for a minimum verdict, as (verdict, reason) pairs.
 
@@ -108,6 +121,14 @@ def policy_triggers(state: AuditState) -> list[tuple[Verdict, str]]:
     if state.rug_pull_detected:
         n = len(state.rug_pull_changes)
         triggers.append((Verdict.BLOCK, f"possible rug pull: {n} change(s) since the previous audit of this package"))
+
+    # A look-alike tool name (send_emaiI, list_fil\u0435s) is deliberate deception whatever
+    # severity the scanner or the analyst gives it, so it blocks. Read from the tool names
+    # themselves, not from the scanner flag's evidence text.
+    impostors = [t.name for t in state.package.tools if homoglyph_reason(t.name)] if state.package else []
+    if impostors:
+        triggers.append((Verdict.BLOCK, "a tool name impersonates another tool (homoglyph / look-alike name): "
+                         + ", ".join(_with_code_points(n) for n in impostors)))
 
     # Deterministic tool outputs that used to reach the floor only through the
     # analyst's findings (an LLM rating them "low" would have allowed install).
@@ -238,6 +259,12 @@ def _context(state: AuditState, floor: Verdict, reason: str, patch_changes: list
     return f"Minimum verdict allowed by policy: {floor.value}\n\n{_untrusted(package_data)}"
 
 
+def _low_only(state: AuditState) -> bool:
+    """No policy trigger and no analyst finding above low: nothing for a mitigation to address."""
+    findings = state.findings.findings if state.findings else []
+    return not policy_triggers(state) and all(f.severity.rank <= Severity.LOW.rank for f in findings)
+
+
 def report_node(state: AuditState) -> dict:
     floor, reason = policy_verdict(state)
     errors = list(state.errors)
@@ -263,6 +290,14 @@ def report_node(state: AuditState) -> dict:
             if llm_report.verdict.rank < floor.rank:  # guardrail
                 errors.append(f"LLM proposed {llm_report.verdict.value}; raised to policy floor {floor.value}")
                 llm_report = llm_report.model_copy(update={"verdict": floor})
+            elif llm_report.verdict.rank > Verdict.INSTALL.rank and _low_only(state):
+                if llm_report.verdict == Verdict.INSTALL_WITH_MITIGATIONS:  # ceiling guardrail
+                    errors.append(f"LLM proposed {llm_report.verdict.value} with only low/info findings; "
+                                  f"lowered to {Verdict.INSTALL.value}")
+                    llm_report = report  # the policy report: install, policy rationale, no mitigations
+                else:  # no ceiling on block: the LLM may catch a disguised attack the analyst under-rated,
+                    # and a false block costs far less than a missed attack. Logged so it can be reviewed.
+                    errors.append("LLM chose block with only low/info findings; kept (no ceiling on block)")
             if llm_report.verdict != Verdict.INSTALL and not llm_report.required_mitigations and mitigations:
                 errors.append("LLM gave no mitigations for a non-install verdict; using the policy mitigations")
                 llm_report = llm_report.model_copy(update={"required_mitigations": mitigations})
