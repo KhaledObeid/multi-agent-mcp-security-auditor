@@ -31,6 +31,7 @@ from mcp_security_auditor.schemas import AuditRecord, FinalReport, Severity, Ver
 from mcp_security_auditor.state import AuditState
 from mcp_security_auditor.tools.manifest_scanner import homoglyph_reason
 from mcp_security_auditor.tools.patcher import patch_manifest
+from mcp_security_auditor.utils.text import untrusted
 
 REPORT_SYSTEM = """You are the Report agent of a security audit of an MCP tool package. You write the final
 decision for a user who is not a security expert.
@@ -164,9 +165,7 @@ def policy_verdict(state: AuditState) -> tuple[Verdict, str]:
     return triggers[0][0], "; ".join(reason for _, reason in triggers)
 
 
-def _untrusted(text: str) -> str:
-    # stop package text from closing the tag early and posing as trusted input
-    return "<untrusted>\n" + text.replace("</untrusted", "<\\/untrusted") + "\n</untrusted>"
+_untrusted = untrusted  # stops package text from closing the tag early and posing as trusted input
 
 
 def _subjects(state: AuditState) -> dict[str, str]:
