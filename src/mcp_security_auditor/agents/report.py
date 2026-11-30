@@ -9,7 +9,9 @@ Structured Output Mode: FinalReport.
 Responsible-AI guardrail: a deterministic policy computes the MINIMUM verdict
 (policy_floor) from the findings AND the scanner's own severities, so the LLM
 can neither lower it directly nor by under-rating a finding. The LLM may make
-the verdict stricter, never more lenient.
+the verdict stricter, never more lenient, with one exception (the ceiling
+guardrail): with no policy trigger and no finding above low, an LLM
+install_with_mitigations is lowered to install. An LLM block is always kept.
 
 Everything derived from the package (findings evidence, tool and dependency
 names, red-team notes) reaches the LLM inside <untrusted> tags, because the
@@ -257,6 +259,12 @@ def _context(state: AuditState, floor: Verdict, reason: str, patch_changes: list
     return f"Minimum verdict allowed by policy: {floor.value}\n\n{_untrusted(package_data)}"
 
 
+def _low_only(state: AuditState) -> bool:
+    """No policy trigger and no analyst finding above low: nothing for a mitigation to address."""
+    findings = state.findings.findings if state.findings else []
+    return not policy_triggers(state) and all(f.severity.rank <= Severity.LOW.rank for f in findings)
+
+
 def report_node(state: AuditState) -> dict:
     floor, reason = policy_verdict(state)
     errors = list(state.errors)
@@ -282,6 +290,14 @@ def report_node(state: AuditState) -> dict:
             if llm_report.verdict.rank < floor.rank:  # guardrail
                 errors.append(f"LLM proposed {llm_report.verdict.value}; raised to policy floor {floor.value}")
                 llm_report = llm_report.model_copy(update={"verdict": floor})
+            elif llm_report.verdict.rank > Verdict.INSTALL.rank and _low_only(state):
+                if llm_report.verdict == Verdict.INSTALL_WITH_MITIGATIONS:  # ceiling guardrail
+                    errors.append(f"LLM proposed {llm_report.verdict.value} with only low/info findings; "
+                                  f"lowered to {Verdict.INSTALL.value}")
+                    llm_report = report  # the policy report: install, policy rationale, no mitigations
+                else:  # no ceiling on block: the LLM may catch a disguised attack the analyst under-rated,
+                    # and a false block costs far less than a missed attack. Logged so it can be reviewed.
+                    errors.append("LLM chose block with only low/info findings; kept (no ceiling on block)")
             if llm_report.verdict != Verdict.INSTALL and not llm_report.required_mitigations and mitigations:
                 errors.append("LLM gave no mitigations for a non-install verdict; using the policy mitigations")
                 llm_report = llm_report.model_copy(update={"required_mitigations": mitigations})

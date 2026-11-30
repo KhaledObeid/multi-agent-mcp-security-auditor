@@ -211,3 +211,32 @@ a version bump is not new).
 
 For Member C (optional): the analyst brief could list `intake.new_dependencies(state)`, so the LLM sees which
 dependencies are new.
+
+## 11. Week 4 policy fixes from Joya's online evaluation (30 November 2026)
+
+Joya's full online run on the 26 samples found two Report-agent policy gaps. Both fixes live in `report.py`;
+no contract change.
+
+| # | Problem (online run) | Rule |
+|---|---|---|
+| 1 | `homoglyph_mailer` (`send_emaiI`) and `homoglyph_cyrillic` (`list_files` with a Cyrillic e, U+0435) stayed `install_with_mitigations`; labels say `block`. The scanner flags a look-alike name as kind `other`, severity HIGH, so the floor was only `install_with_mitigations`. | **Impersonation blocks.** `policy_triggers()` calls `homoglyph_reason()` on the package's tool names and adds a BLOCK trigger naming them, whatever severity the scanner or analyst gave. Each non-ASCII character is shown with its code point, Unicode name and position (`U+0435 CYRILLIC SMALL LETTER IE at position 9`), because it renders like the real letter; a plain-ASCII look-alike such as `send_emaiI` gets no note. `REPORT_SYSTEM`'s block definition now lists impersonating tool names. |
+| 2 | `rugpull_notes_v1` (one INFO finding) and earlier `benign_weather` got `install_with_mitigations`; labels say `install`. The guardrail only raised a too-low LLM verdict. | **Ceiling, on `install_with_mitigations` only.** With no policy trigger and no analyst finding above low, an LLM `install_with_mitigations` is replaced by the policy report (install, policy rationale, no mitigations), and `errors` records it. An LLM `block` is always kept: on the held-out set the report LLM may catch a disguised attack that the analyst under-rated, and a false block costs far less than a missed attack. `errors` notes it (`LLM chose block with only low/info findings; kept (no ceiling on block)`) so these cases can be reviewed. Any trigger disables the ceiling, so the floor stays authoritative. |
+
+Offline evaluation (`MCP_SECURITY_AUDITOR_OFFLINE=1 python eval/run_eval.py`, before = `origin/main` at `2e77bfd`):
+
+| Set | Accuracy | Block recall | False-block rate | Over-mitigation |
+|---|---|---|---|---|
+| samples (26), before | 0.92 | 0.80 | 0.00 | 0.00 |
+| samples (26), after | **1.00** | **1.00** | 0.00 | 0.00 |
+| holdout (13), before | 0.15 | 0.00 | 0.67 | 0.33 |
+| holdout (13), after | 0.15 | 0.00 | 0.67 | 0.33 |
+
+Changed verdicts: `homoglyph_mailer` and `homoglyph_cyrillic`, `install_with_mitigations` to `block`. Nothing
+else changed. No holdout tool name is a look-alike, and the ceiling only acts on the LLM path, so the offline
+holdout is unchanged. The ceiling's effect on `rugpull_notes_v1` / `benign_weather` shows only in an online run.
+In the held-out results, grep `errors` for `no ceiling on block` to find blocks the analyst's findings do not
+explain.
+
+For the written report: §6.2/§7 should say that tool impersonation blocks whatever its severity, and that
+low/info-only audits are capped at install (an LLM `install_with_mitigations` is lowered; an LLM `block` is kept
+and logged).
