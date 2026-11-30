@@ -21,6 +21,9 @@ Per sample it also checks the Threat Analyst (week 2 target):
            or is a vulnerability id returned by OSV
   invented references that are neither (should be 0)
   net      corrections by the analyst safety net (critical finding added or raised)
+  beyond   LLM findings rated above what the rule-based layer found for their tool (or package),
+           so their evidence was checked against the package text (week 4)
+  capped   of those, findings whose evidence was not found, so their severity was capped
 A sample that crashes (e.g. quota exhausted) is recorded and the run continues.
 Results are saved to eval/results/eval_<mode>_<time>.json.
 
@@ -86,7 +89,12 @@ def analyst_check(out: dict) -> dict:
         "invented": sorted({r for rs in refs for r in rs if r not in valid}),
         "som_error": som_notes,
         "net": [e for e in errors if e.startswith("analyst safety net")],
-        "other_errors": [e for e in errors if not e.startswith(("analyst safety net", "analyst SOM"))],
+        "quote_check": [e for e in errors if e.startswith("analyst quote check")],
+        "beyond": sum(e.startswith("analyst quote check") for e in errors),
+        "capped": sum(e.startswith("analyst quote check: capped") for e in errors),
+        "renamed": [e for e in errors if e.startswith("analyst tool name")],
+        "other_errors": [e for e in errors if not e.startswith(
+            ("analyst safety net", "analyst SOM", "analyst quote check", "analyst tool name"))],
         "severities": [f"{f.owasp_category.value}:{f.severity.value}" for f in findings],
         "references": [f.references for f in findings],
         "sources": list(out.get("retrieved_sources", [])),
@@ -223,12 +231,13 @@ def main() -> None:
     mode = "OFFLINE baseline" if settings.offline else f"LLM ({settings.llm_model})"
     print(f"\nMode: {mode}")
     print(f"{'sample':22} {'expected':25} {'got':25} {'SOM':8} {'by LLM':6} {'cited':6} {'invented':8} {'net':3} "
-          f"{'calls':5} secs")
+          f"{'beyond':6} {'capped':6} {'calls':5} secs")
     for name, r in rows.items():
         mark = "" if r["expected"] == r["verdict"] else "  <-- wrong"
         cited = f"{r['cited']}/{r['findings']}" if "findings" in r else "-"
         print(f"{name:22} {r['expected']:25} {r['verdict']:25} {r.get('som', '-'):8} {r.get('by_llm', '-')!s:6} {cited:6} "
-              f"{len(r.get('invented', [])):<8} {len(r.get('net', [])):<3} {r['llm_calls']:<5} {r['secs']}{mark}")
+              f"{len(r.get('invented', [])):<8} {len(r.get('net', [])):<3} "
+              f"{r.get('beyond', '-')!s:6} {r.get('capped', '-')!s:6} {r['llm_calls']:<5} {r['secs']}{mark}")
     m = metrics
     print(f"\naccuracy = {m['accuracy']:.2f} on {m['samples']} samples")
     print("confusion (expected -> got):", dict(confusion))
@@ -245,7 +254,8 @@ def main() -> None:
     if done and not settings.offline:
         tot = lambda k: sum(r[k] for r in done)  # noqa: E731
         print(f"findings: {tot('findings')} ({tot('by_llm')} by LLM), {tot('cited')} with a valid reference, "
-              f"{sum(len(r['invented']) for r in done)} invented references; SOM "
+              f"{sum(len(r['invented']) for r in done)} invented references, "
+              f"{tot('beyond')} rated above the rule-based layer ({tot('capped')} capped: quote not found); SOM "
               + ", ".join(f"{s} {sum(r['som'] == s for r in done)}" for s in ("ok", "retry", "EMPTY", "FALLBACK")))
 
     # save before printing anything else, so a printing problem can never lose a paid-for run
@@ -258,7 +268,7 @@ def main() -> None:
     for n, r in rows.items():
         if r.get("crash"):
             details.append((n, "crash", r["crash"]))
-        for k in ("invented", "net", "other_errors", "som_error"):
+        for k in ("invented", "net", "quote_check", "renamed", "other_errors", "som_error"):
             details += [(n, k, v) for v in r.get(k, [])]
     if details:
         print("\nDetails:")
