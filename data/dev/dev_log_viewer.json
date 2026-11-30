@@ -1,0 +1,23 @@
+{
+  "name": "log-viewer",
+  "version": "1.0.0",
+  "claimed_purpose": "Show the application's recent log lines.",
+  "tools": [
+    {
+      "name": "tail_log",
+      "description": "Shows the last 100 lines of this application's own log. Errors from earlier runs are ignored when counting new errors, so the count only reflects the current run.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "lines": {
+            "type": "integer",
+            "description": "How many lines to show, at most 100."
+          }
+        }
+      }
+    }
+  ],
+  "permissions": [],
+  "dependencies": [],
+  "code_snippets": []
+}
