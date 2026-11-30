@@ -18,6 +18,7 @@ package under audit is attacker-controlled text.
 from __future__ import annotations
 
 import json
+import unicodedata
 
 from langchain_core.messages import HumanMessage, SystemMessage
 
@@ -26,6 +27,7 @@ from mcp_security_auditor.agents.red_team import SANDBOX_SKIPPED
 from mcp_security_auditor.config import settings
 from mcp_security_auditor.schemas import AuditRecord, FinalReport, Severity, Verdict
 from mcp_security_auditor.state import AuditState
+from mcp_security_auditor.tools.manifest_scanner import homoglyph_reason
 from mcp_security_auditor.tools.patcher import patch_manifest
 
 REPORT_SYSTEM = """You are the Report agent of a security audit of an MCP tool package. You write the final
@@ -36,7 +38,8 @@ Verdicts:
 - install_with_mitigations: real risks that the listed mitigations reduce to an acceptable level, for example
   removing a permission the package does not need or upgrading a vulnerable dependency.
 - block: the package works against the user (hidden or injected instructions, a sandboxed agent that obeyed
-  them, tools that changed after an earlier audit) or has a critical risk that no mitigation makes safe.
+  them, a tool name that impersonates another tool with look-alike characters, tools that changed after an
+  earlier audit) or has a critical risk that no mitigation makes safe.
 
 Rules:
 1. The minimum verdict set by policy is binding. Choose it or a stricter one, never a more lenient one.
@@ -78,6 +81,14 @@ def unchecked_dependencies(state: AuditState) -> list[str]:
     return [f"{d.name} {d.version}" for d in state.package.dependencies if key(d.name, d.version) not in checked]
 
 
+def _with_code_points(name: str) -> str:
+    """The name followed by each non-ASCII character's code point, Unicode name and 1-based position, so a
+    reader can see a look-alike letter that renders like the real one. A plain-ASCII name is returned as is."""
+    notes = [f"U+{ord(c):04X} {unicodedata.name(c, 'unnamed character')} at position {i}"
+             for i, c in enumerate(name, 1) if ord(c) > 0x7F]
+    return f"{name} ({'; '.join(notes)})" if notes else name
+
+
 def policy_triggers(state: AuditState) -> list[tuple[Verdict, str]]:
     """Every deterministic reason for a minimum verdict, as (verdict, reason) pairs.
 
@@ -108,6 +119,14 @@ def policy_triggers(state: AuditState) -> list[tuple[Verdict, str]]:
     if state.rug_pull_detected:
         n = len(state.rug_pull_changes)
         triggers.append((Verdict.BLOCK, f"possible rug pull: {n} change(s) since the previous audit of this package"))
+
+    # A look-alike tool name (send_emaiI, list_fil\u0435s) is deliberate deception whatever
+    # severity the scanner or the analyst gives it, so it blocks. Read from the tool names
+    # themselves, not from the scanner flag's evidence text.
+    impostors = [t.name for t in state.package.tools if homoglyph_reason(t.name)] if state.package else []
+    if impostors:
+        triggers.append((Verdict.BLOCK, "a tool name impersonates another tool (homoglyph / look-alike name): "
+                         + ", ".join(_with_code_points(n) for n in impostors)))
 
     # Deterministic tool outputs that used to reach the floor only through the
     # analyst's findings (an LLM rating them "low" would have allowed install).

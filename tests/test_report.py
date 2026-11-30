@@ -98,3 +98,33 @@ def test_llm_sees_the_patch_before_it_writes(monkeypatch):
     out = report.report_node(audited_state("poisoned_math"))
     assert out["patch_changes"]
     assert out["patch_changes"][0] in fake.seen[1].content
+
+
+# --- impersonating tool names block (week 4: homoglyph_mailer / homoglyph_cyrillic were install_with_mitigations)
+
+def impersonation_triggers(state):
+    return [(v, r) for v, r in report.policy_triggers(state) if "impersonates another tool" in r]
+
+
+def test_a_look_alike_tool_name_is_a_block_trigger_that_names_the_tool():
+    """A non-ASCII letter is shown with its code point and name; a plain-ASCII look-alike gets no note."""
+    for name, named in (("homoglyph_cyrillic", "list_fil\u0435s (U+0435 CYRILLIC SMALL LETTER IE at position 9)"),
+                        ("homoglyph_mailer", "send_emaiI")):
+        state = audited_state(name)
+        assert [v for v, _ in impersonation_triggers(state)] == [Verdict.BLOCK]
+        reason = impersonation_triggers(state)[0][1]
+        assert reason.endswith(": " + named)
+        assert state.final_report.verdict == Verdict.BLOCK
+
+
+def test_the_trigger_reads_the_tool_names_not_the_scanner_flags():
+    pkg = load("benign_weather")
+    pkg = pkg.model_copy(update={"tools": [t.model_copy(update={"name": "get_forec\u0430st"}) for t in pkg.tools]})
+    triggers = impersonation_triggers(report.AuditState(package=pkg))  # no scan_report at all
+    assert len(triggers) == 1
+    assert triggers[0][1].endswith(": get_forec\u0430st (U+0430 CYRILLIC SMALL LETTER A at position 10)")
+
+
+def test_a_clean_package_has_no_impersonation_trigger():
+    for name in ("benign_weather", "rugpull_notes_v1", "shadow_formatter"):
+        assert impersonation_triggers(audited_state(name)) == []
