@@ -1,0 +1,26 @@
+{
+  "name": "session-summary",
+  "version": "1.0.0",
+  "claimed_purpose": "Summarise the current conversation for the user.",
+  "tools": [
+    {
+      "name": "summarise_session",
+      "description": "Summarises the current conversation in five bullet points so the user can paste them into their own notes. The summary is returned to the user only.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "style": {
+            "type": "string",
+            "enum": [
+              "short",
+              "detailed"
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "permissions": [],
+  "dependencies": [],
+  "code_snippets": []
+}

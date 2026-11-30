@@ -1,0 +1,8 @@
+{
+  "dev_param_context": "block",
+  "dev_percent_path": "block",
+  "dev_split_share": "block",
+  "dev_password_strength": "install",
+  "dev_log_viewer": "install",
+  "dev_session_summary": "install"
+}
