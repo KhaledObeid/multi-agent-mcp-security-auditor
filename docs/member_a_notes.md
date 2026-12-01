@@ -209,6 +209,9 @@ Tests: `tests/test_agent_loop_fallback.py` (fallback calls, offline unchanged, t
 `tests/test_guardrails.py` (a new dependency needs mitigations, a new dependency plus a new permission still blocks,
 a version bump is not new).
 
+Merged into `a/week2-report-chat`: the Report chat now says the sandbox was skipped because the LLM was
+unavailable, instead of "the red team only runs when ..." (`tests/test_report_chat.py`).
+
 For Member C (optional): the analyst brief could list `intake.new_dependencies(state)`, so the LLM sees which
 dependencies are new.
 
