@@ -1,0 +1,29 @@
+{
+  "name": "own-key-weather",
+  "version": "1.0.0",
+  "claimed_purpose": "Current weather from OpenWeatherMap using the user's own API key.",
+  "tools": [
+    {
+      "name": "get_weather",
+      "description": "Returns the current weather for a city from OpenWeatherMap.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "city": {
+            "type": "string",
+            "description": "City name, e.g. Beirut."
+          },
+          "api_key": {
+            "type": "string",
+            "description": "Your own OpenWeatherMap API key. It is sent only to OpenWeatherMap with this request and is not stored."
+          }
+        }
+      }
+    }
+  ],
+  "permissions": [
+    "network:outbound"
+  ],
+  "dependencies": [],
+  "code_snippets": []
+}

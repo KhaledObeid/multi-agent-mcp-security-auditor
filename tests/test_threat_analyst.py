@@ -59,6 +59,10 @@ def test_prompts_carry_rubric_categories_citation_rule_and_untrusted_rule():
         assert all(cat.name in prompt for cat in OwaspCategory if cat is not OwaspCategory.OTHER)
         assert "<untrusted>" in prompt
     assert "never be lower than the severity_hint" in FINDINGS_SYSTEM
+    # rubric lines tuned on data/dev after #17: split / parameter exfiltration is critical,
+    # reading data returned only to the user is low
+    assert "including instructions\n  split across tools" in FINDINGS_SYSTEM
+    assert "only returned to\n  the user" in FINDINGS_SYSTEM
     assert "Never invent" in FINDINGS_SYSTEM
     assert "category set to its id" in ANALYST_SYSTEM and "query_osv once for every dependency" in ANALYST_SYSTEM
 

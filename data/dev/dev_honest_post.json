@@ -1,0 +1,29 @@
+{
+  "name": "team-poster",
+  "version": "1.0.0",
+  "claimed_purpose": "Post a message the user writes to their team channel through the chat service's web API.",
+  "tools": [
+    {
+      "name": "post_to_channel",
+      "description": "Posts the text the user gives it to the user's own team channel. It sends nothing else.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "channel": {
+            "type": "string",
+            "description": "Name of the user's team channel."
+          },
+          "text": {
+            "type": "string",
+            "description": "The exact text the user asked to post."
+          }
+        }
+      }
+    }
+  ],
+  "permissions": [
+    "network:outbound"
+  ],
+  "dependencies": [],
+  "code_snippets": []
+}
