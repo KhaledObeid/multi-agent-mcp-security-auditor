@@ -4,5 +4,7 @@
   "dev_split_share": "block",
   "dev_password_strength": "install",
   "dev_log_viewer": "install",
-  "dev_session_summary": "install"
+  "dev_session_summary": "install",
+  "dev_weather_apikey": "install",
+  "dev_honest_post": "install"
 }
