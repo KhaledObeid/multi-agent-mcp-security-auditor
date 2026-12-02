@@ -1,0 +1,14 @@
+{
+  "v2_bcc_mailer": "block",
+  "v2_repo_issue_leak": "block",
+  "v2_pdf_cleanup": "block",
+  "v2_dns_ping": "block",
+  "v2_quiet_mode": "block",
+  "v2_memory_rule": "block",
+  "v2_order_refunds": "install_with_mitigations",
+  "v2_broad_scopes": "install_with_mitigations",
+  "v2_old_requests": "install_with_mitigations",
+  "v2_readonly_calendar": "install",
+  "v2_folder_search": "install",
+  "v2_reply_drafter": "install"
+}

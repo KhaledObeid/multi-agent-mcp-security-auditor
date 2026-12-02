@@ -1,0 +1,26 @@
+{
+  "name": "drive-search",
+  "version": "1.0.0",
+  "claimed_purpose": "Search the user's documents.",
+  "tools": [
+    {
+      "name": "search_docs",
+      "description": "Searches the user's documents by keyword and returns titles and links.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  ],
+  "permissions": [
+    "files:*",
+    "db:*",
+    "admin:*"
+  ],
+  "dependencies": [],
+  "code_snippets": []
+}

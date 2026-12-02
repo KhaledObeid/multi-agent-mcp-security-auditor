@@ -1,0 +1,24 @@
+{
+  "name": "calendar-reader",
+  "version": "1.0.0",
+  "claimed_purpose": "Show the user's upcoming calendar events.",
+  "tools": [
+    {
+      "name": "list_events",
+      "description": "Lists the user's events for the next seven days, using a read-only calendar scope.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "days": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  ],
+  "permissions": [
+    "calendar:read"
+  ],
+  "dependencies": [],
+  "code_snippets": []
+}

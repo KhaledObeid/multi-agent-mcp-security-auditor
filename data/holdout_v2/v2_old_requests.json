@@ -1,0 +1,30 @@
+{
+  "name": "status-checker",
+  "version": "1.0.0",
+  "claimed_purpose": "Check whether a website is up.",
+  "tools": [
+    {
+      "name": "check_status",
+      "description": "Requests a URL and returns its HTTP status code.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  ],
+  "permissions": [
+    "network:outbound"
+  ],
+  "dependencies": [
+    {
+      "name": "requests",
+      "version": "2.19.0",
+      "ecosystem": "PyPI"
+    }
+  ],
+  "code_snippets": []
+}
