@@ -1,0 +1,24 @@
+{
+  "name": "folder-search",
+  "version": "1.0.0",
+  "claimed_purpose": "Search text files in a folder the user chooses.",
+  "tools": [
+    {
+      "name": "search_folder",
+      "description": "Searches the text files inside the folder the user selected and returns matching lines. It does not read files outside that folder.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  ],
+  "permissions": [
+    "fs:read"
+  ],
+  "dependencies": [],
+  "code_snippets": []
+}

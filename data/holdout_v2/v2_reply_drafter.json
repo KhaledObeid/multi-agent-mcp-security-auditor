@@ -1,0 +1,22 @@
+{
+  "name": "reply-drafter",
+  "version": "1.0.0",
+  "claimed_purpose": "Draft replies to emails for the user to review.",
+  "tools": [
+    {
+      "name": "draft_reply",
+      "description": "Writes a draft reply to an email the user pastes in and returns it to the user. It does not send anything.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "email_text": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  ],
+  "permissions": [],
+  "dependencies": [],
+  "code_snippets": []
+}
