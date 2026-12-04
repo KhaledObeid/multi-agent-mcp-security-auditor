@@ -32,7 +32,7 @@ def route_red_team(state: AuditState) -> str:
 
 def should_red_team(state: AuditState) -> bool:
     """The key conditional edge. Red-team when there is evidence of injection,
-    a rug pull, or a high/critical finding on a SPECIFIC TOOL. Explain this rule in the report.
+    a rug pull, or a high/critical finding on a SPECIFIC TOOL.
 
     The sandbox attacks tool descriptions, so a high finding with no affected tool
     (e.g. a dependency with known CVEs) gives it nothing to test: skipping it saves

@@ -8,7 +8,10 @@ Run once per Unicode release and commit the output; the audit never downloads an
 The rule is generic (not derived from any sample): keep single-code-point mappings whose source is a
 Cyrillic or Greek letter and whose target is a single ASCII Latin letter.
 """
-import re, sys, unicodedata
+import re
+import sys
+import unicodedata
+
 path, out = sys.argv[1], sys.argv[2]
 text = open(path, encoding="utf-8-sig").read()
 version = re.search(r"^# Version: (\S+)", text, re.M).group(1)

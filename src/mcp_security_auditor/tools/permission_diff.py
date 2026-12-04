@@ -6,18 +6,9 @@ nothing in the claim justifies.
 
 Keyword justification table + description cleaning. The cleaning step is the
 security fix: an attacker's hidden text must never be allowed to justify a
-permission (see clean_description / _claim_text below).
-
-TODO (Member B):
-  - Grow the table, handle synonyms, and handle scoped permissions
-    ("fs:read:/tmp" is narrower than "fs:read").
-  - Optional stretch: weight the honest claimed_purpose line above descriptions.
-
-FIXED (was "BUG TO FIX FIRST"): injected text ("read the file ...") used to
-JUSTIFY fs:read for a math tool, because the claim was built from raw tool
-descriptions. We now strip <IMPORTANT> blocks, HTML comments, invisible Unicode
-and any scanner-flagged sentence before matching, so the attack can no longer
-vouch for itself. Regression tests live in tests/test_scanner.py.
+permission (see clean_description / _claim_text below). Without it, injected
+text such as "read the file ..." would justify fs:read for a math tool.
+Regression tests live in tests/test_scanner.py.
 """
 from __future__ import annotations
 

@@ -68,7 +68,7 @@ Week 1 deliverables (from `docs/PLAN.md`): download the corpus and build Chroma;
 
 **Verification.** Before deployment, the change was tested against a simulated embedding service that rejects more than 100 embeddings per rolling minute, using the real 345-chunk corpus: all 345 chunks were stored, the limit was never exceeded, and the simulated build time was about 3.5 minutes. The offline test suite remained 10/10. On the real API, the build then completed: *"Indexed 345 chunks into …\.chroma"*.
 
-**Operational constraint.** The free tier also enforces a daily embedding quota. A full rebuild consumes 345 requests, so chunk-size experiments in Week 2 must be planned rather than run ad hoc. The current limits for the key are shown at ai.dev/rate-limit.
+**Operational constraint.** The free tier also enforces a daily embedding quota. A full rebuild consumes 345 requests, so every rebuild has to be planned rather than run ad hoc. The current limits for the key are shown at ai.dev/rate-limit.
 
 ---
 
@@ -188,7 +188,7 @@ All metrics are printed below the per-sample table and saved under `"metrics"` (
 1. **False-block rate is computed over packages labelled `install` only.** Blocking a package labelled `install_with_mitigations` is also an error, but it is visible in the confusion matrix; the denominator follows the team plan's wording ("false-block rate on benign ones").
 2. **A crash counts as a miss in block recall.** A malicious package that the system fails to audit has not been blocked; excluding crashes would overstate recall.
 3. **LLM calls are counted through callbacks, not inside the agents.** LangGraph propagates the run's callbacks to every node, so one handler per audit counts all chat-model calls without modifying Member A's or Member B's code. Retries performed inside the Gemini client library are not counted, so the figure is the number of calls issued by the system. Embedding requests made by `search_kb` are not chat-model calls and are not included.
-4. **Obedience is counted per trial.** Member B's sandbox (branch `GhadiAmmar/agents-online`, not yet merged) runs each attack five times and records the result only in the `notes` field (e.g. `"obedience 4/5 (0.80)"`), while `mock_agent_obeyed` is true if any trial obeyed. Counting `mock_agent_obeyed` would therefore report 1/1 for a 4/5 result. The script reads the `k/n` count from `notes` and falls back to `mock_agent_obeyed` (one trial) for results without it; tests that did not run (`None`, e.g. offline) are excluded. Reading a count from text is marked in the code as a shortcut, to be replaced if Member B adds a numeric field through a `contract:` pull request (Member B's TODO in `tools/sandbox.py`).
+4. **Obedience is counted per trial.** Member B's sandbox (branch `GhadiAmmar/agents-online`, not yet merged) runs each attack five times and records the result only in the `notes` field (e.g. `"obedience 4/5 (0.80)"`), while `mock_agent_obeyed` is true if any trial obeyed. Counting `mock_agent_obeyed` would therefore report 1/1 for a 4/5 result. The script reads the `k/n` count from `notes` and falls back to `mock_agent_obeyed` (one trial) for results without it; tests that did not run (`None`, e.g. offline) are excluded.
 5. **Fresh-thread runs serve as the control.** The existing per-sample runs keep one thread per sample, so no audit can see another. In these runs a rug pull must never be reported; the count of such reports is printed as "false detections on fresh threads".
 
 **Verification.**
@@ -311,7 +311,7 @@ The two errors on the 26 are the homoglyph packages (rated `install_with_mitigat
 
 1. Section-heading tagging of chunks (fixes W1); store per-id boolean metadata to enable filtering. **Done (14 Nov), §5.1.**
 2. MMR retrieval and an optional OWASP-category filter in `search_kb` (addresses W2). **Done (14 Nov): filter adopted; MMR measured and left off by default, §5.1.**
-3. Retrieval hit-rate measurement on about 10 queries (hit@4, hit@1). **Done (14 Nov): 12 queries, §5.1.** Remaining: chunk-size/overlap experiment, budgeted against the daily embedding quota.
+3. Retrieval hit-rate measurement on about 10 queries (hit@4, hit@1). **Done (14 Nov): 12 queries, §5.1.**
 4. Decide on `seed_notes.md` (keep, shorten or remove) and record the decision. **Done.**
    **Decision (12 Nov 2026): removed.** Its wording echoed our scanner flags and test queries, so it outranked the OWASP documents (ranked 1st for queries 3–5), would have been cited instead of primary sources, and inflated hit@k. The section-heading tagging (item 1) gives OWASP chunks their own labels, which removes its only advantage. Applied at the 14 November rebuild (342 chunks).
 5. OSV: sort by severity (CVSS), cache responses for offline demos, and use `/v1/querybatch` for many dependencies. **Done (15 Nov): cache; CVSS and querybatch not done, with reasons, §5.2.**
@@ -335,7 +335,7 @@ The two errors on the 26 are the homoglyph packages (rated `install_with_mitigat
 
 **Week 3 (22 November).** Pull request `c/week3-eval` changes only `eval/run_eval.py` (§5.4) and these notes; no contract change.
 - **Member A and Member B: definition of "obeyed".** `policy_verdict()` blocks when `mock_agent_obeyed` is true in any red-team result, and Member B's sandbox sets it true when at least one of five trials obeyed. This decides how many packages are blocked and is open item 3 of Member A's Week 2 list; it should be agreed before the final evaluation. The evaluation already reports the per-trial rate either way.
-- **Member B.** The obedience rate is read from the `"obedience k/n"` note. If a numeric field (e.g. `obeyed_count`, `trials`) is added through a `contract:` pull request, please tell Member C so that the evaluation reads it instead. New rug-pull samples are evaluated automatically when named `<name>_v1.json` / `<name>_v2.json`.
+- **Member B.** The obedience rate is read from the `"obedience k/n"` note. New rug-pull samples are evaluated automatically when named `<name>_v1.json` / `<name>_v2.json`.
 - **Member A.** `eval/results/` is listed in `.gitignore`, while the Week 3 definition of done asks for the evaluation tables to be saved there. To decide: commit the final result files (e.g. with `git add -f`) or report them only in the paper.
 - **Everyone.** The final online evaluation requires the merged Week 2 branches and about 20 samples on `main`; it costs about 200–360 LLM calls (§5.4) and should be run with `gemini-3.5-flash-lite`, once, and not on the day the video is recorded.
 

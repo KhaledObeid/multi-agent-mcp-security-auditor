@@ -36,7 +36,7 @@ class OwaspCategory(str, Enum):
 
     Verified by Member C on Nov 10, 2026 against the ingested PDFs: ASI01-ASI10
     match the Agentic 2026 document, and the LLM ids follow the LLM Top 10
-    **2025** edition (the 2026 edition renumbers entries). State this in the report.
+    **2025** edition (the 2026 edition renumbers entries).
     """
     ASI01 = "ASI01 Agent Goal Hijack"
     ASI02 = "ASI02 Tool Misuse and Exploitation"
@@ -192,7 +192,8 @@ class AuditRecord(BaseModel):
     tool_hashes: dict[str, str]
     verdict: Optional[Verdict] = None
     # added at the freeze: lets intake detect a rug pull that keeps every tool
-    # description identical but asks for new permissions or pulls in a new dependency
+    # description identical but asks for new permissions, and lets the report
+    # flag dependencies added since the last approved version
     permissions: list[str] = Field(default_factory=list)
     dependencies: list[str] = Field(default_factory=list)  # dependency names
 

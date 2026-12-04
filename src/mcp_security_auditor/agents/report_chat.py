@@ -45,11 +45,10 @@ from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, System
 from langchain_core.tools import tool
 
 from mcp_security_auditor.agents.red_team import SANDBOX_SKIPPED
-from mcp_security_auditor.agents.report import _untrusted
 from mcp_security_auditor.config import ROOT, settings
 from mcp_security_auditor.schemas import ChatReply, ToolPackage, Verdict
 from mcp_security_auditor.utils.messages import msg_text
-from mcp_security_auditor.utils.text import UNTRUSTED_RULE, reveal_invisible
+from mcp_security_auditor.utils.text import UNTRUSTED_RULE, reveal_invisible, untrusted
 
 SAMPLES_DIR = ROOT / "data" / "samples"
 MAX_INPUT_CHARS = 1000
@@ -342,7 +341,7 @@ def audit_context(values: dict) -> str:
     head = f"Verdict (locked, decided by the audit): {rep.verdict.value}"
     if floor is not None:
         head += f"\nPolicy minimum: {floor.value}"
-    return f"Audit data, refreshed for this message:\n{head}\n{_untrusted(chr(10).join(lines))}"
+    return f"Audit data, refreshed for this message:\n{head}\n{untrusted(chr(10).join(lines))}"
 
 
 def allowed_ids(values: dict) -> set[str]:

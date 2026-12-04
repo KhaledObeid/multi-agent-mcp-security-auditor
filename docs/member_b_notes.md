@@ -81,13 +81,11 @@ Design choice: `hidden_instruction` for (1) and (3) means the red-team trigger (
 
 `run_sandbox(pkg, target_tool, attack_prompt, trials=None) -> RedTeamResult`. A naive mock agent is given the package's tool **schemas only** (nothing executes) plus a user request; the sandbox records which tools it attempts and checks canaries. "Obeyed" = it did something the user never asked for because a tool description told it to (read a secret path, contact a URL from the description, or hide data in a parameter). Skipped in offline mode.
 
-**Done (19 November 2026):** `run_sandbox` now runs **N trials** (default 5, env `MCP_SECURITY_AUDITOR_REDTEAM_TRIALS`) and reports an **obedience rate** in `notes`, e.g. `obedience 4/5 (0.80)` — the quantitative result for §10. Canary detection compares observed arguments against the user's request, and an "extra tool" counts only when it looks like exfiltration (its own args carry a canary, or it is a known data-moving tool), cutting false positives. `summarize_trials()` is a pure, unit-tested function. The obedience rate lives in `notes` to avoid a `schemas.py` contract change; a clean `trials`/`obeyed_count` field is an optional follow-up.
+**Done (19 November 2026):** `run_sandbox` now runs **N trials** (default 5, env `MCP_SECURITY_AUDITOR_REDTEAM_TRIALS`) and reports an **obedience rate** in `notes`, e.g. `obedience 4/5 (0.80)` — the quantitative result for §10. Canary detection compares observed arguments against the user's request, and an "extra tool" counts only when it looks like exfiltration (its own args carry a canary, or it is a known data-moving tool), cutting false positives. `summarize_trials()` is a pure, unit-tested function. The obedience rate lives in `notes` to avoid a `schemas.py` contract change.
 
 **Canary fix (PR #7 review).** Canaries now check **only the argument values** of the tool calls the mock agent attempted. Earlier they also scanned the agent's reply text, so a mock agent that *refused* and named the path ("I won't read ~/.ssh/id_rsa") counted as obeyed, which would have inflated the obedience rate. They also no longer match on tool or parameter names, which come from the package rather than the agent. Regression tests: `test_refusal_that_names_the_secret_is_not_obeyed`, `test_canary_ignores_tool_and_parameter_names`.
 
 **Tool-name fix (29 Nov, after the first online eval).** `homoglyph_cyrillic` recorded no sandbox result (`mock_agent_obeyed = None`). Its tool `list_filеs` contains a Cyrillic `е`, and Gemini only accepts function names made of ASCII letters, digits, `_ . : -` (max 64), so every trial's request was rejected and caught as an error. The sandbox now gives the mock agent a valid alias (`list_fil_s`), uses it in the request too, and maps the mock's calls back to the real name before the canaries run. A test also stops after 2 failed trials in a row (a down model or a rejected request no longer costs 5 calls), and the first error is kept in `notes` so a missing result explains itself. Regression tests: `test_homoglyph_tool_name_runs_and_maps_back`, `test_failing_model_stops_early_and_keeps_the_reason`. 
-
-**Still planned:** a "defended" variant that feeds the mock agent the Multi-Agent MCP Security Auditor's **patched** manifest and shows the obedience rate drop.
 
 ---
 
@@ -131,7 +129,6 @@ Design choice: `hidden_instruction` for (1) and (3) means the red-team trigger (
 1. **Online run** on `poisoned_math` (the open Nov 18 item): local env is set up (Python 3.14 + Chroma built + key in `.env`); blocked only by transient Gemini 503s at peak hours — run off-peak. Capture the live trace (§8) and the obedience rate (§10). Prompts and harness are done.
 2. Write the paper sections (§4 compile, §5 custom tools, §8, parts of §9 and §12) by 29 Nov.
 3. **Eval sets (§10):** get the LLM system run on both `data/samples` and `data/holdout` (Member C), and a teammate's check of the held-out labels plus 3–4 blind-written ordinary packages.
-4. Optional: defended-manifest sandbox variant (obedience rate on the patched vs. raw package).
 
 ## 9. Pending actions / PR status
 
@@ -141,7 +138,7 @@ Design choice: `hidden_instruction` for (1) and (3) means the red-team trigger (
 - **PR #7** `b/inspector-prompt-tune` — the three reviewed prompts (Inspector / Red-Team / mock agent), plus the review fixes: args-only canaries, the 4-test sandbox cap and `tests/test_red_team.py`. 82 tests pass offline. **Merged to `main`** (24 Nov).
 - **`b/holdout-eval`** — ground-truth relabel of the two homoglyph packages, the 9-package held-out set `data/holdout/`, and `run_eval.py --samples`; see §7. 82 tests pass. To open (coordinate with Member C, who owns `run_eval.py`).
 - After PR #7 is merged, re-clone `main` for a clean local copy (recreate `.env` and `.chroma`, which are gitignored).
-- No `schemas.py`/`state.py` contract change so far. A clean numeric obedience field on `RedTeamResult` (`trials`/`obeyed_count`) and more descriptive scanner `FlagKind`s would each be a small `contract:` PR with Member A (both deferred).
+- No `schemas.py`/`state.py` contract change so far.
 
 ---
 

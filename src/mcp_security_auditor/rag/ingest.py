@@ -19,10 +19,6 @@ family ("ASI05: ..." in the Agentic list, "LLM06:2025 ..." in the LLM list)
 opens that chapter, and the following pages inherit it. A page with several
 headings (contents, summary tables) or an "Appendix" heading closes it.
 Markdown: each "## " block is a section if its heading starts with an id.
-
-TODO (Member C):
-  - Experiment with chunk_size / overlap and report the effect (nice for
-    the Results section of the report).
 """
 from __future__ import annotations
 

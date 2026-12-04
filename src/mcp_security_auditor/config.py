@@ -39,8 +39,8 @@ class Settings:
     llm_max_retries: int = int(os.getenv("MCP_SECURITY_AUDITOR_LLM_MAX_RETRIES", "3"))
 
     # OFFLINE=1 runs every agent with scripted, rule-based behaviour and no LLM
-    # calls. Use it to develop the graph before the agents exist, to run tests
-    # without burning quota, and as the non-LLM baseline in the evaluation.
+    # calls. Used for the tests (no quota), the offline demo, and as the non-LLM
+    # baseline in the evaluation.
     offline: bool = _flag("MCP_SECURITY_AUDITOR_OFFLINE")
 
     # Paths

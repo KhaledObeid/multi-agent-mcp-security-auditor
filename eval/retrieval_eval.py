@@ -23,10 +23,14 @@ relevant but always count as misses, so the scores are lower bounds.
 from __future__ import annotations
 
 import json
+import sys
 import time
 from pathlib import Path
 
-RESULTS_DIR = Path(__file__).resolve().parent / "results"
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+
+RESULTS_DIR = ROOT / "eval" / "results"
 K = 4
 
 # (query, expected OWASP ids). Queries 1-5 are the Week 1 manual test (member_c_notes.md section 5).

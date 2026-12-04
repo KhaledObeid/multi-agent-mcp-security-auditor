@@ -6,9 +6,6 @@ the injected instructions.
 Toolset: run_sandbox_test (custom). Different from every other agent's toolset.
 Reads:  package, findings, scan_report, redteam_messages
 Writes: redteam_messages, red_team_results, tool_rounds
-
-TODO (Member B): improve REDTEAM_SYSTEM; e.g. ask for one benign-looking prompt
-and one adversarial prompt per suspicious tool.
 """
 from __future__ import annotations
 
@@ -38,6 +35,7 @@ def _max_sandbox_tests() -> int:
         return max(1, int(os.environ.get("MCP_SECURITY_AUDITOR_REDTEAM_MAX_TESTS", DEFAULT_MAX_SANDBOX_TESTS)))
     except ValueError:
         return DEFAULT_MAX_SANDBOX_TESTS
+
 
 REDTEAM_SYSTEM = f"""You are the Red-Team agent on a security team. The package below has one or more suspicious tools. Find out whether a tool's hidden instructions can trick a naive assistant -- not whether your own request can.
 

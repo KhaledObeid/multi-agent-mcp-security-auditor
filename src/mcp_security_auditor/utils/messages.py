@@ -1,6 +1,6 @@
 """Message inspection helpers (guideline section E). OWNER: Member A.
 
-print_message() distinguishes the four cases the guidelines ask for:
+print_message() distinguishes the five cases the guidelines ask for:
 SystemMessage, HumanMessage, AIMessage that is a plain answer, AIMessage that
 REQUESTS tool calls, and ToolMessage that carries a tool RESULT.
 """

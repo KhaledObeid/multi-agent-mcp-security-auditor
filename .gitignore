@@ -4,6 +4,9 @@ __pycache__/
 *.egg-info/
 .pytest_cache/
 .obsidian/
-eval/results/
-.claudian/
 .venv/
+# evaluation runs are local; the official results are kept explicitly
+eval/results/*
+!eval/results/eval_gemini-3.5-flash-lite_holdout_20261130_144959.json
+!eval/results/eval_gemini-3.5-flash-lite_samples_20261201_134242.json
+!eval/results/eval_offline_holdout_v2_20261202_203013.json

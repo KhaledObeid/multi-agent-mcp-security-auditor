@@ -1,16 +1,11 @@
 """Custom tool #1: manifest scanner. OWNER: Member B.
 
 Deterministic (no LLM). Takes a ToolPackage and returns a ScanReport.
-The starter rules below already work on the sample packages; your job is to
-extend them, reduce false positives, and write tests in tests/test_scanner.py.
+Tests live in tests/test_scanner.py.
 
-Implemented rules: hidden-instruction phrasing, invisible Unicode, sensitive
-paths, shell/fs access, outbound URLs, broad scopes, base64/hex encoded payloads,
+Rules: hidden-instruction phrasing, invisible Unicode, sensitive paths,
+shell/fs access, outbound URLs, broad scopes, base64/hex encoded payloads,
 homoglyph tool names (tool shadowing), and cross-tool shadowing.
-
-TODO (Member B):
-  - Add more injection phrasings (look at the incident write-ups in data/corpus).
-  - Tune severity_hint and the risk_score weights.
 """
 from __future__ import annotations
 

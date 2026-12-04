@@ -4,9 +4,6 @@ Role: extract the attack surface of the package.
 Toolset: scan_manifest, check_permissions (both custom, deterministic).
 Reads:  package, inspector_messages, tool_rounds
 Writes: inspector_messages, scan_report, permission_diff, tool_rounds
-
-TODO (Member B): improve INSPECTOR_SYSTEM (role, steps, output expectations)
-and make the final AIMessage a short attack-surface summary.
 """
 from __future__ import annotations
 

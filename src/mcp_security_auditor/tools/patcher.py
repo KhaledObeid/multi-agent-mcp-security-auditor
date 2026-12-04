@@ -2,10 +2,6 @@
 
 Kept deterministic on purpose: an LLM should not be trusted to rewrite a
 security-relevant manifest, so it only explains the patch, it does not write it.
-
-TODO (Member A):
-  - Narrow wildcard scopes to the closest justified family instead of dropping them.
-  - Pin vulnerable dependencies to the first fixed version reported by OSV.
 """
 from __future__ import annotations
 
