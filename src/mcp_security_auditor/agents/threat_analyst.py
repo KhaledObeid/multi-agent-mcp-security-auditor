@@ -9,13 +9,13 @@ Nodes:
   analyst_tools_node        -> executes them, stores dependency_vulns / retrieved_sources
   analyst_findings_node     -> SOM call -> AuditFindings, plus a rule-based safety net
 
-Prompts (week 2): one-line category definitions from the OWASP chapters, a severity
+Prompts: one-line category definitions from the OWASP chapters, a severity
 rubric that never goes below the Inspector's severity_hint, a two-round research plan
 (behaviour search, then the chosen chapter's mitigations via the category filter),
 and references copied verbatim from the [source: ...] citations or OSV results.
 The dossier keeps every citation of a search result (see _compact_kb).
 
-Week 4: the brief also carries the package's own text (claimed purpose, each tool's name,
+The brief also carries the package's own text (claimed purpose, each tool's name,
 description and parameters, code snippets, all inside <untrusted>), so the analyst can
 report risks the pattern scanner missed. Two deterministic checks follow the LLM:
   resolve_tool_names  maps an affected_tool written with plain letters (send_email) to the
@@ -25,8 +25,7 @@ report risks the pattern scanner missed. Two deterministic checks follow the LLM
                       (or for the package) must quote the package text (utils/quotes.py),
                       or its severity is capped at max(that level, medium)
 
-TODO (Member C):
-  - Tune rule_based_findings(); it doubles as the non-LLM baseline in eval.
+rule_based_findings() is the offline path, the LLM fallback, and the non-LLM baseline in eval.
 """
 from __future__ import annotations
 
@@ -259,7 +258,7 @@ _KB_BLOCK = re.compile(r"^(?=\[source:)", re.M)
 def _compact_kb(text: str) -> str:
     """Keep every '[source: ...]' citation line of a search result, each with a short excerpt.
 
-    Cutting the whole result at a fixed length (as before) dropped passages 3-4 and their citations.
+    Cutting the whole result at a fixed length would drop the last passages and their citations.
     """
     out = []
     for block in _KB_BLOCK.split(text):

@@ -23,9 +23,9 @@ Everybody writes code (the guidelines require it) and everybody writes the repor
 
 | Week | Member A | Member B | Member C |
 |---|---|---|---|
-| 1 (Nov 5 to 11) | Push repo to GitHub, protect `main`, everyone runs offline demo. Run one ONLINE audit with a real Gemini key and fix integration issues. Freeze contracts. | Fix the permission-diff bug noted in the file. Add 3 scanner rules with tests. | Download corpus (SOURCES.md), build Chroma, test `search_kb` on 5 queries. Confirm OSV returns CVEs for `vuln_deps_pdf`. |
+| 1 (Nov 5 to 11) | Push repo to GitHub, protect `main`, everyone runs offline demo. Run one ONLINE audit with a real Gemini key and fix integration issues. Freeze contracts. | Fix the permission-diff bug (injected text could justify a permission). Add 3 scanner rules with tests. | Download corpus (SOURCES.md), build Chroma, test `search_kb` on 5 queries. Confirm OSV returns CVEs for `vuln_deps_pdf`. |
 | 2 (Nov 12 to 18) | Report prompt and SOM, tune `policy_verdict`, polish REPL output for the demo (state diffs, history). | Inspector and Red-Team prompts. Sandbox canaries. Run each attack 5 times and log obedience rate. | Analyst prompts, findings SOM quality, OWASP metadata tags, retrieval hit-rate check. |
-| 3 (Nov 19 to 25) | Error handling pass, clean-clone reproducibility test of README, Mermaid diagram. Feature freeze Nov 25. | Grow samples to about 20 with labels (mix of benign, poisoned, invisible, overbroad, vulnerable deps, rug pulls). Optional: "defended" sandbox run on patched manifest. | Eval: LLM vs offline baseline on all samples, accuracy, block recall, false-block rate. Save tables. |
+| 3 (Nov 19 to 25) | Error handling pass, clean-clone reproducibility test of README, Mermaid diagram. Feature freeze Nov 25. | Grow samples to about 20 with labels (mix of benign, poisoned, invisible, overbroad, vulnerable deps, rug pulls). | Eval: LLM vs offline baseline on all samples, accuracy, block recall, false-block rate. Save tables. |
 | 4 (Nov 26 to Dec 2) | Report sections 1, 2, 3, 7, 11. Record 4-minute video. | Report sections 4 (their nodes), 5 (their tools), 8. | Report sections 5 (RAG, OSV), 6, 10. |
 | Buffer (Dec 3 to 5) | Everyone: section 9 (prompting, own agents) and 12 (contributions), final read, ZIP, submit. | | |
 

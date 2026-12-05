@@ -7,10 +7,6 @@ queries of eval/retrieval_eval.py it halved the correct chunks in the top 4
 (13/48 vs 26/48) and lost one query, because the evidence for a category sits on
 consecutive pages of one chapter, which MMR treats as redundant.
 Every variant costs one embedding request per query.
-
-TODO (Member C):
-  - Measure retrieval quality: for ~10 hand-written queries, is the right
-    category in the top-k? Put the hit rate in the report.
 """
 from __future__ import annotations
 

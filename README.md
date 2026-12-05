@@ -40,7 +40,7 @@ Dotted arrows are conditional edges. The exact graph LangGraph compiles can be p
 
 ## Install
 
-Requires **Python 3.14**. Python 3.15 is not supported yet because onnxruntime, a dependency of chromadb, has no 3.15 wheels. Pinned dependency versions are in `requirements.txt`.
+Requires **Python 3.14**. Python 3.15 is not supported yet because onnxruntime, a dependency of chromadb, has no 3.15 wheels. Dependency version ranges are in `requirements.txt` (`pip install -e .` installs them).
 
 With a plain virtual environment (Windows PowerShell):
 
@@ -81,12 +81,39 @@ python -m mcp_security_auditor.main audit data/samples/rugpull_calc_v1.json data
 #    "which tool?", "why?", "I'm technical", "re-audit"
 python -m mcp_security_auditor.main repl
 
-# 5. Evaluation: LLM system vs rule-based baseline
+# 5. Evaluation: LLM system vs rule-based baseline (results are saved to eval/results/)
 python eval/run_eval.py
 MCP_SECURITY_AUDITOR_OFFLINE=1 python eval/run_eval.py
+python eval/run_eval.py --samples data/holdout_v2      # another sample folder
+python eval/run_eval.py --only poisoned_math           # one sample (cheap online check)
+python eval/run_eval.py --rpm 12                       # LLM requests per minute (default 12; 0 = no pacing)
+
+# 6. Retrieval quality of the knowledge base (12 labelled queries; needs the vector store)
+python eval/retrieval_eval.py
+
+# 7. Refresh the OSV cache used for offline audits (internet, no API key)
+python -m mcp_security_auditor.tools.osv --refresh
 ```
 
 On Windows PowerShell set the flag with `$env:MCP_SECURITY_AUDITOR_OFFLINE=1` before the command.
+
+## Configuration
+
+All settings are environment variables, read from `.env` (see `.env.template`).
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `GOOGLE_API_KEY` | (none) | Gemini API key; not needed in offline mode |
+| `MCP_SECURITY_AUDITOR_OFFLINE` | `0` | `1` = scripted rule-based agents, no LLM calls (tests, offline demo, baseline) |
+| `MCP_SECURITY_AUDITOR_LLM_MODEL` | `gemini-3.8-flash` | chat model for every agent and the sandbox |
+| `MCP_SECURITY_AUDITOR_EMBED_MODEL` | `models/gemini-embedding-001` | embedding model for the vector store |
+| `MCP_SECURITY_AUDITOR_TEMPERATURE` | unset | only set for older models; Gemini 3+ uses its own default |
+| `MCP_SECURITY_AUDITOR_LLM_TIMEOUT_S` | `30` | seconds per LLM request before the rule-based fallback |
+| `MCP_SECURITY_AUDITOR_LLM_MAX_RETRIES` | `3` | retries per LLM request |
+| `MCP_SECURITY_AUDITOR_MAX_TOOL_ROUNDS` | `3` | tool loops per agent per audit |
+| `MCP_SECURITY_AUDITOR_REDTEAM_TRIALS` | `5` | mock-agent trials per sandbox test |
+| `MCP_SECURITY_AUDITOR_REDTEAM_MAX_TESTS` | `4` | sandbox tests per audit |
+| `MCP_SECURITY_AUDITOR_CHROMA_DIR` | `.chroma` | where the vector store is built |
 
 ## Where each course requirement lives
 
@@ -124,17 +151,29 @@ On Windows PowerShell set the flag with `$env:MCP_SECURITY_AUDITOR_OFFLINE=1` be
 
 ```
 src/mcp_security_auditor/  schemas.py, state.py, graph.py, routing.py, main.py, config.py, llm.py
-  agents/                  intake, inspector, threat_analyst, red_team, report
+  agents/                  intake, inspector, threat_analyst, red_team, report, report_chat
   tools/                   manifest_scanner, permission_diff, sandbox, rag, osv, patcher
   rag/                     ingest.py
-  utils/                   messages, tool_exec, agent_loop, text
-data/samples/              test tool packages + labels.json
+  utils/                   messages, tool_exec, agent_loop, text, quotes, confusables (generated)
+data/samples/              26 labelled tool packages (development and regression set) + labels.json
+data/holdout/              13 held-out packages (first held-out set; inspected on 30 Nov, so later runs are post-hoc)
+data/holdout_v2/           12 held-out packages adapted from published scenarios (see SOURCES.md there)
+data/dev/                  8 development packages the scanner misses or misreads
 data/corpus/               RAG documents (see SOURCES.md)
-eval/                      run_eval.py
+data/osv_cache.json        saved OSV.dev answers for every sample dependency (offline audits)
+eval/                      run_eval.py (verdict accuracy and metrics), retrieval_eval.py (RAG hit rate)
+eval/results/              the official evaluation results (other runs stay local)
+scripts/                   gen_confusables.py (regenerates utils/confusables.py from Unicode data)
 tests/                     pytest suite (offline; conftest.py forces OFFLINE=1, test_contract_freeze.py guards schemas/state)
-docs/PLAN.md               team ownership and timeline
+docs/                      PLAN.md (team ownership and timeline) and each member's notes
 ```
+
+## Credits
+
+- Frameworks and libraries: [LangChain](https://github.com/langchain-ai/langchain) and [LangGraph](https://github.com/langchain-ai/langgraph) (agents, graph, MemorySaver), [langchain-google-genai](https://github.com/langchain-ai/langchain-google) (Gemini chat and embeddings), [Chroma](https://github.com/chroma-core/chroma) with langchain-chroma (vector store), langchain-text-splitters, [Pydantic](https://github.com/pydantic/pydantic), [pypdf](https://github.com/py-pdf/pypdf), [Requests](https://github.com/psf/requests), [python-dotenv](https://github.com/theskumar/python-dotenv), [pytest](https://github.com/pytest-dev/pytest).
+- Services: Google Gemini API (free tier) for the LLM and embeddings; [OSV.dev](https://osv.dev) for known vulnerabilities in dependencies.
+- Data: Unicode [confusables.txt](https://www.unicode.org/Public/security/latest/confusables.txt) (UTS #39) for `utils/confusables.py`; the corpus documents (OWASP Top 10 for Agentic Applications 2026, OWASP Top 10 for LLM Applications 2025, MCP security best practices, incident write-ups) are listed in `data/corpus/SOURCES.md`; the scenarios behind `data/holdout_v2` are listed in `data/holdout_v2/SOURCES.md`.
 
 ## Notes
 
-Paid APIs: none required; Gemini free tier and OSV.dev are free. No real API keys are committed. Sample packages are synthetic. External sources used in the corpus are listed in `data/corpus/SOURCES.md`.
+Paid APIs: none required; Gemini free tier and OSV.dev are free. No real API keys are committed. Sample packages are synthetic.

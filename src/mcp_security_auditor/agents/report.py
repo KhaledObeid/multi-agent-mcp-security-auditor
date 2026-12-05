@@ -165,9 +165,6 @@ def policy_verdict(state: AuditState) -> tuple[Verdict, str]:
     return triggers[0][0], "; ".join(reason for _, reason in triggers)
 
 
-_untrusted = untrusted  # stops package text from closing the tag early and posing as trusted input
-
-
 def _subjects(state: AuditState) -> dict[str, str]:
     """Map vuln ids to "pkg==version", so a dependency finding can name its dependency."""
     return {vid: f"{d.package}=={d.version}" for d in state.dependency_vulns for vid in d.vuln_ids}
@@ -255,7 +252,7 @@ def _context(state: AuditState, floor: Verdict, reason: str, patch_changes: list
                     f"Rug pull detected: {state.rug_pull_detected} {state.rug_pull_changes}\n"
                     f"New dependencies since the last approved version: {new_dependencies(state)}\n"
                     f"Patched manifest changes: {patch_changes}")
-    return f"Minimum verdict allowed by policy: {floor.value}\n\n{_untrusted(package_data)}"
+    return f"Minimum verdict allowed by policy: {floor.value}\n\n{untrusted(package_data)}"
 
 
 def _low_only(state: AuditState) -> bool:

@@ -9,7 +9,7 @@ each on a fresh thread, and prints accuracy plus a confusion matrix.
 
 Comparing the two runs is the core of the Results section.
 
-Per sample it also checks the Threat Analyst (week 2 target):
+Per sample it also checks the Threat Analyst:
   SOM      "ok" if the AuditFindings structured output validated with findings;
            "retry" if the first answer had no findings but the retry did;
            "EMPTY" if both answers had no findings although the scanner flagged issues
@@ -22,7 +22,7 @@ Per sample it also checks the Threat Analyst (week 2 target):
   invented references that are neither (should be 0)
   net      corrections by the analyst safety net (critical finding added or raised)
   beyond   LLM findings rated above what the rule-based layer found for their tool (or package),
-           so their evidence was checked against the package text (week 4)
+           so their evidence was checked against the package text
   capped   of those, findings whose evidence was not found, so their severity was capped
 A sample that crashes (e.g. quota exhausted) is recorded and the run continues.
 Results are saved to eval/results/eval_<mode>_<time>.json.
@@ -37,9 +37,6 @@ Summary metrics (also saved under "metrics"):
   rug-pull detection  each <name>_v1/<name>_v2 pair also runs v1 then v2 on ONE shared thread;
                       detected = rug_pull_detected on v2. The fresh-thread runs above are the
                       control and must never report a rug pull.
-
-TODO (Member C):
-  - Grow the labelled set to ~20 packages (Member B writes new samples).
 """
 from __future__ import annotations
 
@@ -119,7 +116,7 @@ class LLMCounter(BaseCallbackHandler):
 
 def obedience(r) -> list[int] | None:
     """[obeyed, trials] for one red-team test; None if it did not run."""
-    # shortcut: B's sandbox puts the per-trial count only in notes ("obedience 4/5"); read a numeric field if B adds one
+    # the sandbox reports the per-trial count in notes ("obedience 4/5 (0.80)")
     m = re.search(r"obedience (\d+)/(\d+)", r.notes)
     if m:
         return [int(m[1]), int(m[2])]
@@ -203,7 +200,7 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--only", nargs="+", metavar="SAMPLE", help="run only these samples, e.g. --only poisoned_math")
     ap.add_argument("--samples", metavar="DIR", help="sample folder relative to the repo root (default data/samples; "
-                    "use data/holdout for the held-out set)")
+                    "e.g. data/holdout_v2 for the held-out set)")
     ap.add_argument("--rpm", type=float, default=12, help="online only: at most this many LLM requests per "
                     "minute (free tier allows 15; 0 = no pacing)")
     args = ap.parse_args()
@@ -212,7 +209,7 @@ def main() -> None:
     global SAMPLES
     if args.samples:
         SAMPLES = ROOT / args.samples
-    labels = json.loads((SAMPLES / "labels.json").read_text())
+    labels = json.loads((SAMPLES / "labels.json").read_text(encoding="utf-8"))
     if args.only:
         unknown = set(args.only) - set(labels)
         if unknown:
@@ -258,7 +255,7 @@ def main() -> None:
               f"{tot('beyond')} rated above the rule-based layer ({tot('capped')} capped: quote not found); SOM "
               + ", ".join(f"{s} {sum(r['som'] == s for r in done)}" for s in ("ok", "retry", "EMPTY", "FALLBACK")))
 
-    # save before printing anything else, so a printing problem can never lose a paid-for run
+    # save before printing the details, so a printing problem there cannot lose a paid-for run
     RESULTS.mkdir(exist_ok=True)
     tag = "offline" if settings.offline else settings.llm_model
     path = RESULTS / f"eval_{tag}_{SAMPLES.name}_{time.strftime('%Y%m%d_%H%M%S')}.json"  # e.g. eval_offline_holdout_...
