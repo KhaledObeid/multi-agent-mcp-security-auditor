@@ -1,0 +1,249 @@
+% *****************************************************************************************************
+%% ======== Diss Style Definitions Doc ============
+% *****************************************************************************************************
+\ProvidesPackage{LAU_report_style}
+% Adapted copy of IMT_BaSaMa_LaTeX_style_en_A4.sty (IMT, University of Stuttgart).
+% Only changes: package name, footer text (\FooterText), cover logo (\CoverLogo), English cleveref names.
+
+% Allgemein:
+	\usepackage[ngerman, english]{babel} % Allow german umlauts to be interpereted.
+	\usepackage[left=3.5cm,right=2cm,bottom=2.75cm,top=2cm]{geometry} % Set margins
+	\usepackage{import}
+	\usepackage{lipsum}
+	\usepackage[utf8]{inputenc} %utf8  utf8 To allow accented characters etc to be interpreted correctly
+	\usepackage[T1]{fontenc} % To allow < and > characters to be interpreted
+	\usepackage{lmodern} % To create correct font encoding for T1
+	\usepackage{subfiles} % For subfiles compliation
+	\usepackage{titlesec} % Allows easy modification of title headings format
+	\usepackage{setspace} % For line spacing
+	\usepackage{epigraph}
+	\usepackage{enumitem} % Adjusting list properties
+	\usepackage{csquotes} % For correct utilization of quotes
+	\usepackage[toc]{appendix} % `Appendix' appears in the toc, appendix chapters are enumerated A, B, C... 
+
+% Literatur / References:
+	\usepackage[backend = biber, style = numeric-comp, doi=false, isbn=false, url=true, sorting=none, giveninits=true, maxnames=6]{biblatex} 
+	\usepackage{url} % If want to put URL in the text or a reference, use \url{...}
+	\usepackage{authblk} % Author affiliations
+	\usepackage{datetime} % For date refs
+	\let\cite\autocite
+	\newcommand*{\fullref}[1]{\hyperref[{#1}]{\Cref*{#1} \textit{\nameref*{#1}}}}
+	\let\oldcite\cite
+	\renewcommand{\cite}[1]{\mbox{\oldcite{#1}}} % prevents linebreaks between multiple references
+	
+% Mahtematik und Gleichungen:	
+	\usepackage{amsmath} % Math package
+	\usepackage{amssymb} % Symbols package
+	\usepackage{gensymb} % contains \degree command
+	\usepackage{bm} 	% for bold symbols
+	
+% Tabellen:	
+	\usepackage{caption} 
+	\usepackage{booktabs} % For creating tables
+	\usepackage{multirow} % Allow cell merging in tables
+	\usepackage{makecell} % Allow linebreaks in a cell
+	\usepackage{threeparttable}
+	\captionsetup[table]{position=top, justification=justified, singlelinecheck=true}
+
+% Abkürzungsverzeichnis:
+	\usepackage[
+	acronym,	% ein Abkürzungsverzeichnis erstellen
+	nomain,		%
+	nonumberlist,	% keine Seitenzahlen anzeigen
+	nopostdot,		% Hinzufügen eines Punktes nach dem Akronym deaktiviert
+	style = super,
+	automake		% Automatische MakeIndex Befehl
+	]{glossaries} % For acronym useage
+	%\usepackage{glossary-mcols}
+	%\usepackage{glossary-longragged} % For longragged style
+	
+% Abbidlungen / Figures / Images
+	\usepackage{graphicx} % Zum Einfügen von Bildern
+	\usepackage{subcaption}
+	\usepackage{ragged2e}
+	\captionsetup[figure]{
+		position=bottom,
+		justification=justified, % zentriert Einzeilige Unterschriften
+		singlelinecheck=true, % ermöglicht linksbündige Mehrzeilenunterschriften
+		format=plain, % stellt sicher, dass einzeilige Bildunterschriften zentriert bleiben
+		font=small
+		}
+	
+
+	% Change figure and table caption spacing
+	
+	\usepackage{pdflscape} % To allow some pages to be landscape
+	\usepackage{float} % Used to be able to force place figures
+	%\usepackage[none]{hyphenat} % Stop hypenation at the end of lines
+	\usepackage[export]{adjustbox}% For image positioning
+	\usepackage{fancyhdr} % For creating fancy headers
+	\usepackage{longtable} % Allow extra wide tables
+	\usepackage{tocloft} % Table of contents style
+	\usepackage{xr-hyper} % Allow cross referencing
+    \usepackage[hidelinks]{hyperref} % Interferes with cleveref [breaklinks]
+	\usepackage[capitalise,noabbrev]{cleveref} % Referencing figs, tables, equations and sections in text
+	\creflabelformat{equation}{#2\textup{#1}#3}
+	\usepackage{xstring} 
+	
+
+%% Document format properties
+	\linespread{1.5}
+	\setlength{\parindent}{0pt} % Non-indented paragraph
+	\setlength{\parskip}{1em} % Space between paragraphs
+		
+%Schusterjunge und Hurenkind
+	\clubpenalty=10000
+	\widowpenalty=10000
+	\displaywidowpenalty=10000
+	
+%be less strict about stretching text to prevent overfull boxes
+	\sloppy
+
+% Create a new blank page for printing command
+	\newcommand*{\BlankPage}{\newpage\null\thispagestyle{empty}\newpage} % \addtocounter{page}{-1}
+
+% Set acronym labels to bold
+	\renewcommand{\glsnamefont}[1]{\textbf{#1}}
+	\renewcommand*{\glossarypreamble}{\singlespacing}
+	
+% Setup contents format
+	%\renewcommand\contentsname{Table of Contents} % Table of Contents %Inhaltsverzeichnis
+	\setcounter{tocdepth}{2}
+	
+% Set 'Part' page format
+	\titleclass{\part}{top}
+	\titleformat{\part}[display]
+	  {\Huge\scshape\centering}
+	  {\partname~\thepart:}
+	  {20pt}
+	  {\Huge}
+	\titlespacing*{\part}{0pt}{50pt}{100pt}
+	
+% Set 'Epigraph' format
+	\setlength\epigraphrule{0pt}
+	\setlength\epigraphwidth{0.5\textwidth}
+%	
+
+% Edit Chapter heading format
+	\titleformat{\chapter}[display]
+	  {\Huge\filright}
+	  {}%\Huge\filright{\chaptertitlename} \Huge\thechapter
+	  {0.5ex}%0.5ex
+	  {\bfseries\setstretch{1}\thechapter\hspace{2ex}\hangindent=1.3em} % 
+	  [] % \vspace{2ex}\titlerule
+    \titlespacing{\chapter}{0pt}{-60pt}{10pt}
+    
+
+	
+% Edit numberless chapter heading format
+	\titleformat{name=\chapter,numberless}[hang]
+	  {\Huge\bfseries}
+	  {}
+	  {0pt}
+	  {}
+	\titlespacing*{name=\chapter,numberless}{0pt}{0pt}{0pt}
+
+% Modify heading spacing
+	\titlespacing{\section}{0pt}{10pt}{-10pt}
+	\titlespacing{\subsection}{0pt}{0pt}{-10pt}
+	\titlespacing{\subsubsection}{0pt}{0pt}{-10pt}
+
+% Bearbeiten Sie das Forma der Unterabschnittsüberschrift:
+	\usepackage{titlesec}
+	\setcounter{secnumdepth}{3} % Nummerierung bis zur subsubsection-Ebene
+	\renewcommand{\thesubsubsection}{\roman{subsubsection})} % Alphabetische Bezeichnung für subsubsection
+	% Definiert das Format für subsubsection
+	\titleformat{\subsubsection}
+	{\normalfont\normalsize\bfseries}{\thesubsubsection}{1em}{}
+	
+	
+% Change page headers for general text pages
+% Note LE = Left, even pages. RO = Right, odd pages. C = centre, 
+	\pagestyle{fancy}
+	\renewcommand{\chaptermark}[1]{%
+		\markboth{\thechapter\space #1}{}%
+	}
+	\renewcommand{\sectionmark}[1]{%
+		\markright{\thesection\space #1}%
+	}
+	\fancyhf{}% clears all header and footer fields
+	\fancyhead[RE,LO]{\AuthorName}%
+	\fancyhead[LE]{\nouppercase{\leftmark}}%
+	\fancyhead[RO]{\nouppercase{\rightmark}}%
+	\fancyfoot[CE]{}
+	\fancyfoot[CO]{\FooterText}
+	\fancyfoot[CE]{\BAFAMANumber}
+	\fancyfoot[LE,RO]{\thepage}%
+	\renewcommand{\headrulewidth}{0.4pt}
+	\renewcommand{\footrulewidth}{0.4pt}
+
+
+% Change page headers for new chapter pages
+	\fancypagestyle{plain}{
+	\fancyhf{}% clears all header and footer fields
+	\fancyfoot[C]{\thepage}%
+	%\fancyfoot[LO,RE]{\includegraphics[scale=0.2]{\IMTsmalllogo}}%
+	\renewcommand{\headrulewidth}{0pt}%
+	\renewcommand{\footrulewidth}{0.4pt}
+}
+
+\fancypagestyle{logo}{
+	\fancyhf{} % Löschen Sie alle Kopf- und Fußzeilen
+	\renewcommand{\headrulewidth}{0pt} % Entfernen Sie die Trennlinie in der Kopfzeile
+	\fancyhead[L]{\includegraphics[height=1.15cm]{\CoverLogo}} % Fügen Sie das Logo in die linke Kopfzeile ein
+	\fancyhead[R]{}
+	%\fancyfoot[C]{\hspace{1cm}\includegraphics[scale=0.35]{./00_Logos/StMasch_Logo.png}}
+	\renewcommand{\footrulewidth}{0pt} % entfernt den Trennstrich
+}
+
+% Modify item list spacing
+	%\setlist{after=\vspace{.25\baselineskip}, itemsep=.15\baselineskip}
+	%\setenumerate{noitemsep,topsep=-20pt,parsep=0pt,partopsep=0pt}
+	%\setdescription{labelindent=1cm} 
+
+	% Set table row spacing
+	%\renewcommand{\arraystretch}{1.2}
+	%\setlength{\belowrulesep}{-3pt}
+			
+
+% Symbolverzeichnis
+%	\usepackage{longtable}
+	\usepackage{siunitx}
+	%\sisetup{locale = DE,separate-uncertainty} % changes the decimal point to german standard (,)
+%	\usepackage{amssymb}
+%	\usepackage{nomencl}
+%	\makenomenclature
+%	\newcommand{\nomunit}[1]{% 
+%		\renewcommand{\nomentryend}{\hspace{2em}\hspace*{\fill}#1}}
+%	\makenomenclature % Aktiviert das Verzeichnis
+	\usepackage{etoolbox}
+\usepackage{makeidx}
+\usepackage{longtable}
+\newglossary[slg]{symbolslist}{syi}{syg}{List of Symbols}
+\newglossary[slg2]{symbolslist2}{syi2}{syg2}{List of Symbols}
+\makeglossaries
+
+% Anpassung des Stils für das Symbolverzeichnis
+\newglossarystyle{symstyle}{
+	\renewenvironment{theglossary}%
+{\begin{longtable}{p{0.1\textwidth}p{0.5\textwidth}p{0.4\textwidth}}}%
+	{\end{longtable}}%
+	\renewcommand*{\glossaryheader}{\textbf{Symbol} & \textbf{Description} & \textbf{Unit} \\}%
+	\renewcommand*{\glsgroupheading}[1]{}%
+	\renewcommand*{\glossentry}[2]{%
+		\glossentrysymbol{##1} &
+		\glossentrydesc{##1} &
+		\glsentryuseri{##1} \\}%
+}
+
+
+% Zeichnungen in Latex:	
+	\usepackage{tikz}
+	\usetikzlibrary{trees,positioning,shapes,shadows,arrows}
+		
+	\usepackage{xcolor, colortbl}
+	% Definiere die Uni Stuttgartfarben: https://www.beschaeftigte.uni-stuttgart.de/uni-services/oeffentlichkeitsarbeit/corporate-design/ 
+	\definecolor{Anthrazit}{RGB}{62,68,76}
+	\definecolor{Anthrazit80}{RGB}{101,105,112}
+	\definecolor{Mittelblau}{RGB}{0,81,158}
+	\definecolor{Hellblau}{RGB}{0,190,255}

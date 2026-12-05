@@ -1,0 +1,85 @@
+% *****************************************************************************************************
+% COE 548 & COE 748 Final Project report: A Multi-Agent Security Auditor for MCP Servers and Agent Tools
+% Layout, fonts and styles follow the IMT BaSaMa template used for Results_Report_Khaled_Obeid.pdf
+% (see LAU_report_style.sty). Build with latexmk (pdfLaTeX + Biber), e.g. LaTeX Workshop in VS Code.
+% *****************************************************************************************************
+\documentclass[a4paper,oneside,12pt,openright]{book}
+% -----------------------------------------------------------------------------------------------------
+% Document data:
+\def\Title{A Multi-Agent Security Auditor for MCP Servers and Agent Tools}
+\def\AuthorName{Final Project Report}  % Page header (left); the authors' names are on the cover page.
+\def\ThesisType{Final Project}
+\def\Course{COE 548 \& COE 748}
+\def\Term{Fall 2026}
+\def\University{Lebanese American University}
+\def\School{School of Engineering}
+%\def\Instructor{}            % Optional: uncomment and fill in to print it on the cover page.
+\def\BAFAMANumber{}           % Required by the style file (even-page footer); unused in one-sided layout.
+\def\FooterText{\University}  % Centred footer text on regular pages.
+\def\CoverLogo{./Figures/00_Logos/LAU_SoE_logo.png}
+% -----------------------------------------------------------------------------------------------------
+% Inline code (\code{...}) is typeset like a URL: no escaping needed, spaces kept, breaks allowed.
+\PassOptionsToPackage{obeyspaces,spaces}{url}
+\usepackage{LAU_report_style}
+% -----------------------------------------------------------------------------------------------------
+\graphicspath{ {./Figures/} }
+\addbibresource{references.bib}
+
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{array}
+\usepackage{accsupp}
+
+\lstset{
+    basicstyle=\ttfamily\small,
+    breaklines=true,
+    frame=single,
+    numbers=left,
+    numberstyle=\tiny,
+    showstringspaces=false
+}
+
+% Section titles as in the template, but ragged-right so long titles wrap without stretched spaces.
+\titleformat{\section}{\normalfont\Large\bfseries\raggedright}{\thesection}{1em}{}
+
+\DeclareUrlCommand\code{\urlstyle{tt}}
+% Cyrillic small letter ie (U+0435): printed with the identical Latin glyph, copied/searched as U+0435.
+\newcommand{\cyrie}{\BeginAccSupp{method=hex,unicode,ActualText=0435}e\EndAccSupp{}}
+% *****************************************************************************************************
+\begin{document}
+% -----------------------------------------------------------------------------------------------------
+% Preface:
+% -----------------------------------------------------------------------------------------------------
+	\input{./00_Preface/Coverpage}
+	\pagenumbering{Roman}
+	% -------------------------------------------------------------------------------------------------
+	% Table of Contents:
+	\begin{singlespace}
+		\tableofcontents
+	\end{singlespace}
+% -----------------------------------------------------------------------------------------------------
+% Text of the work:
+% -----------------------------------------------------------------------------------------------------
+\clearpage
+\pagenumbering{arabic}
+	\input{./01_Chapters/01_ProjectOverview}
+	\input{./01_Chapters/02_SystemArchitecture}
+	\input{./01_Chapters/03_StateDesign}
+	\input{./01_Chapters/04_NodeDescriptions}
+	\input{./01_Chapters/05_ToolsAndRAG}
+	\input{./01_Chapters/06_StructuredOutput}
+	\input{./01_Chapters/07_ConditionalRouting}
+	\input{./01_Chapters/08_MessageHandling}
+	\input{./01_Chapters/09_PromptingAndDevelopment}
+	\input{./01_Chapters/10_ResultsAndTesting}
+	\input{./01_Chapters/11_SetupAndReproducibility}
+	\input{./01_Chapters/12_TeamContributions}
+% -----------------------------------------------------------------------------------------------------
+% Bibliography:
+% -----------------------------------------------------------------------------------------------------
+	\nocite{carbonell_mmr} % Listed in the draft's reference list but not cited in the text.
+	\printbibliography[
+	heading=bibintoc,
+	title=References,
+	]
+\end{document}

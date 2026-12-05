@@ -1,0 +1,26 @@
+\chapter{Team Contributions}
+\label{chap:team}
+
+\textbf{Khaled Obeid} integrated the system: the shared schemas and state with their freeze test, the
+LangGraph graph and routing, \code{intake} with rug-pull detection across checkpoints, the command line
+and REPL with state differences and checkpoint history, the rule-based fallback and 30-second limit for
+failed or slow LLM calls, and the untrusted-text and message-printing utilities. He built the Report
+agent (policy minimum, impersonation rule and ceiling, structured output, deterministic patcher) and the
+Report chat with its guardrails, wrote the README, reviewed and merged the team's pull requests, and
+recorded the demonstration video.
+
+\textbf{Ghadi Ammar} built the attack-surface side: the Inspector and Red-Team agents with their prompts
+and the three custom tools, namely the manifest scanner with three new rules (encoded payloads,
+look-alike names, cross-tool shadowing), the permission diff, fixed so that injected text cannot justify
+a permission, and the sandbox with its five-trial obedience test and four-test cap. He wrote the 26
+labelled and 9 held-out packages and the scanner, sandbox and red-team tests, found and fixed the
+circular labelling in the evaluation and the sandbox bugs from code review and the first online run, and
+reviewed pull requests on routing, reporting, rate pacing and evaluation.
+
+\textbf{Joya Maria Saade} built the knowledge side of the auditor: the security corpus, the ingestion
+pipeline with chapter tagging and paced embedding, the chapter-filtered retrieval tool with page-level
+citations and its evaluation on labelled queries, and the OSV tool with CVE de-duplication and caching
+for offline runs. Joya also built the Threat Analyst agent (research and findings prompts, two-stage
+structured output, retry, rule-based fallback, safety net and quote check), extended its brief with the
+package text after the first held-out run, and wrote the evaluation script and its metrics (accuracy,
+block recall, false-block and over-mitigation rates, reference validity).

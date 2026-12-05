@@ -1,0 +1,33 @@
+\chapter{State Design}
+\label{chap:state}
+
+\section{AuditState}
+\label{sec:auditstate}
+
+\code{AuditState} is a Pydantic BaseModel shared by all nodes. Its fields mix types: the input
+\code{ToolPackage}, Pydantic models for each result (\code{ScanReport}, \code{PermissionDiff},
+\code{AuditFindings}, \code{FinalReport}), the \code{Verdict} enumeration, booleans, integers,
+dictionaries such as \code{tool_hashes}, and lists. Result fields are Optional and stay None until their
+owner runs, so a missing result is visible instead of being hidden by a default. Every node returns only
+the keys it changes, and LangGraph merges that partial update (Table~\ref{tab:nodes}). Each LLM agent
+writes to its own message list with the \code{add_messages} reducer, which keeps every context short and
+limited to one role. \code{audit_history} uses an append reducer and holds one \code{AuditRecord} per
+finished audit (name, version, hashes, permissions, dependencies, verdict). \code{policy_floor} and
+\code{policy_reason} are kept out of \code{FinalReport}, the LLM's output schema, so the LLM never writes
+its own minimum. The state and the schemas were frozen on 11 November; a test fails if a field is
+removed or renamed, and later changes only added Optional fields.
+
+\section{Checkpointing and rug-pull detection across runs}
+\label{sec:checkpointing}
+
+The graph is compiled with MemorySaver \cite{langgraph_persistence}, whose serializer is given the list
+of the project's Pydantic and enumeration types so that it can restore them. Each \code{thread_id} has
+its own history of checkpoints, one per node step, which the REPL's \code{history} command groups by
+audit. At the start of every audit, \code{intake} clears the message lists and per-run fields but keeps
+\code{audit_history}, so a later audit on the same thread can compare against earlier ones. It hashes
+each tool's description and input schema (SHA-256) and compares them with the last audit of the same
+package that was not blocked. A changed tool, a new tool or a new permission sets
+\code{rug_pull_detected}, and the list of changes goes to the analyst and the report. A new dependency is
+not counted as a rug pull, since ordinary updates add dependencies; it raises the minimum verdict to
+install with mitigations instead. In the evaluation, each rug-pull pair is audited version 1 then
+version 2 on one thread (Section~\ref{sec:testset}).

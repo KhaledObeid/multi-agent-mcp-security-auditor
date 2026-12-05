@@ -1,0 +1,15 @@
+\chapter{Setup and Reproducibility}
+\label{chap:setup}
+
+The code runs on Python 3.14; 3.15 is not supported yet because onnxruntime, needed by Chroma, has no
+3.15 wheels. After cloning the public repository, \code{pip install -e .} installs the pinned
+dependencies of \code{requirements.txt}. The only credential is a free Gemini API key from Google AI
+Studio, set as \code{GOOGLE_API_KEY} in a \code{.env} file copied from \code{.env.template}; no key is
+committed. All services are free: the Gemini free tier for the LLM and the embeddings, OSV.dev, and a
+local Chroma store. The model is chosen with \code{MCP_SECURITY_AUDITOR_LLM_MODEL}. The vector store is
+not in the repository and is built once with \code{python -m mcp_security_auditor.rag.ingest} (about 4
+minutes, 342 embedding requests). With \code{MCP_SECURITY_AUDITOR_OFFLINE=1} every agent plays its
+rule-based step, so the tests and an audit run without a key; \code{pytest} always runs offline. An audit
+runs with \code{python -m mcp_security_auditor.main audit poisoned_math}, the interactive mode with
+\code{repl}, and the evaluation with \code{python eval/run_eval.py}, paced to 12 requests per minute by
+default.

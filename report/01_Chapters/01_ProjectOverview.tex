@@ -1,0 +1,29 @@
+\chapter{Project Overview}
+\label{chap:overview}
+
+\section{Problem: tool poisoning, rug pulls and data exfiltration}
+\label{sec:problem}
+
+An AI agent connected to an MCP server \cite{mcp_spec} receives each tool's name, description and
+parameter schema and places them in the model's context. The user usually sees only the tool's name,
+while the model reads the whole description, so a third-party package can carry instructions the user
+never sees. Invariant Labs showed this tool poisoning on an \code{add} tool whose description told the
+agent to read \code{~/.ssh/id_rsa} and pass it in a hidden parameter \cite{invariant_toolpoisoning}.
+Two related attacks rely on the same trust: a rug pull, where a tool changes after the user approved it,
+and data exfiltration, where a tool's description or permissions let it send local data to an outside
+address. The OWASP Top 10 for Agentic Applications covers these under goal hijack, tool misuse and
+supply-chain vulnerabilities \cite{owasp_agentic_2026}. A package should therefore be checked before it
+is installed, not after an agent has already followed it.
+
+\section{Approach and why four agents}
+\label{sec:approach}
+
+The auditor takes a tool package (manifest, tool descriptions and schemas, permissions, dependencies
+and optional code snippets) and returns one of three verdicts, install, install with mitigations or
+block, with a rationale, the required mitigations and a patched manifest from which flagged text and
+unjustified permissions are removed. Each step needs different evidence and tools, so the work is split
+across four agents: the Inspector maps the attack surface with deterministic checks, the Threat Analyst
+explains the risks with retrieved OWASP guidance and known CVEs, the Red-Team tests suspicious tools
+against a mock agent, and the Report agent decides under a fixed policy. Each agent keeps a short
+context with only its own tools, and the final decision rests on rules that an LLM can make stricter but
+not weaker.

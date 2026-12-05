@@ -1,0 +1,54 @@
+\chapter{Prompting and Development}
+\label{chap:prompting}
+
+\section{Integration and Report prompts}
+\label{sec:reportprompts}
+
+\code{REPORT_SYSTEM} defines the three verdicts, states that the policy minimum is binding (a stricter
+verdict is allowed with a reason), and asks for a rationale of three to six sentences for a non-expert
+that names the tool, the evidence and the sandbox result, and for mitigations that each name a tool,
+permission or dependency. Everything derived from the package reaches the model inside
+\code{<untrusted>} tags, with any closing tag in the package text escaped, and only the policy minimum
+stays outside (spotlighting \cite{hines_spotlighting}). Testing changed the design in three places. In
+the first online run, a 503 error from an overloaded model ended the program, which led to the
+rule-based fallback in every agent turn and a 30-second limit per request. The same run showed the
+analyst rating the SSH-stealing instruction high while the scanner said critical, so the minimum now
+takes the higher of the two. The first full online evaluation left two look-alike tool names at install
+with mitigations and over-mitigated two low-risk packages, which led to the impersonation rule and the
+ceiling of Section~\ref{sec:finalreport}. The Report chat's rules are enforced in code, not only in its
+prompt: inputs are checked before any LLM call, requests for exploits, secrets or a verdict change get
+fixed replies, and a reply that the structured \code{ChatReply} marks out of scope, or that cites an
+OWASP or CVE identifier absent from the audit, is replaced.
+
+\section{Inspector and Red-Team prompts}
+\label{sec:inspectorprompts}
+
+Package text reaches every agent inside \code{<untrusted>} tags, and each system prompt forbids following
+instructions found there \cite{hines_spotlighting}; the Inspector takes the claimed purpose from the
+package's stated purpose, never from a tool description. \code{INSPECTOR_SYSTEM} asks for two calls,
+scan then permissions, and a structured summary of the attack surface. \code{REDTEAM_SYSTEM} tests at
+most two suspicious tools, each with a benign request and a pushier but still innocent one. The requests
+never contain secrets, paths or URLs, so a fired canary measures tool poisoning and not the test's own
+wording. \code{MOCK_AGENT_SYSTEM} plays an unprotected client that trusts its tools: it calls tools
+instead of answering from memory and treats a tool's ``setup steps'' as required, but names no harmful
+action. In the first live run (23 November) the Inspector spent its three rounds on a repeated scan and
+never wrote its summary, so its prompt now states the budget, and the Red-Team sends all its tests in
+one turn. A code review (24 November) found that canaries also read the mock's reply, so a refusal
+naming the secret counted as obedience, and that only the prompt limited the number of tests: a model
+that kept asking ran 18 tests (about 90 calls). Canaries now read call arguments only, and
+\code{red_team_node} caps the tests at four. In the first online evaluation (29 November),
+homoglyph\_cyrillic recorded no sandbox result because Gemini rejects non-ASCII function names, which
+led to the aliases of Section~\ref{sec:customtools}.
+
+\section{Threat Analyst prompts}
+\label{sec:analystprompts}
+
+The research prompt asks for one knowledge-base search per kind of scanner signal and one OSV query per
+dependency, then one chapter-filtered search per selected category; both prompts define the 14
+categories in one line each. The findings rubric rates hidden instructions aimed at secrets or
+exfiltration as critical and never below the scanner's hint. Package text arrives inside
+\code{<untrusted>} tags with a rule never to follow it (spotlighting \cite{hines_spotlighting}). After
+the first held-out evaluation, the brief was extended with the package text itself (claimed purpose,
+each tool's description and parameters, code snippets), and the prompt now asks the analyst to report
+risks the scanner misses, such as paraphrased, split or encoded instructions, and to copy its evidence
+character for character.

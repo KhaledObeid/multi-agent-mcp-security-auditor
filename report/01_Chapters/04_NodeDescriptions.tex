@@ -1,0 +1,60 @@
+\chapter{Node Descriptions}
+\label{chap:nodes}
+
+Table~\ref{tab:nodes} lists what each of the nine nodes reads and the partial update it returns. Each
+agent loops with its tools node until it returns no tool calls or uses its budget of three tool rounds,
+counted per agent in \code{tool_rounds}.
+
+\begin{table}[htbp]
+    \centering
+    \caption{Nodes of the graph: state read and partial update returned.}
+    \label{tab:nodes}
+    \small
+    \begin{tabular}{>{\raggedright\arraybackslash}p{3.3cm} c >{\raggedright\arraybackslash}p{4.2cm} >{\raggedright\arraybackslash}p{5.0cm}}
+        \hline
+        \textbf{Node} & \textbf{Owner} & \textbf{Reads} & \textbf{Partial update} \\
+        \hline
+        \code{intake} & A
+            & \code{package}; \code{audit_history} (the last approved audit of the same package)
+            & \code{run_count}, \code{manifest_hash}, \code{tool_hashes}, \code{rug_pull_detected},
+              \code{rug_pull_changes}; clears the message lists and every per-run field \\
+        \hline
+        \code{inspector}, \code{inspector_tools} & B
+            & inspector: \code{package} and its message list. inspector\_tools: the last AI message's
+              tool calls, \code{package}
+            & \code{inspector_messages}: a tool-call request or the attack-surface summary;
+              \code{scan_report} (a repeat scan is merged in, not overwritten), \code{permission_diff},
+              \code{tool_rounds} \\
+        \hline
+        \code{threat_analyst} & C
+            & Package, scan report, permission diff, dependencies, rug-pull result (as an untrusted
+              brief); its own message channel
+            & New messages in \code{analyst_messages}: system prompt and brief on the first turn, then
+              the LLM's reply with tool calls or its analysis \\
+        \hline
+        \code{analyst_tools} & C
+            & The last AI message's tool calls
+            & Tool messages; \code{dependency_vulns} (OSV results); \code{retrieved_sources} (citations
+              returned by the knowledge base); \code{tool_rounds} \\
+        \hline
+        \code{analyst_findings} & C
+            & Brief and analyst messages (compact dossier); scan report and dependency results for the
+              rule-based layer
+            & \code{findings} (validated \code{AuditFindings}); \code{needs_red_team}; fallback and
+              safety-net notes in \code{errors} \\
+        \hline
+        \code{red_team}, \code{redteam_tools} & B
+            & red\_team: \code{package}, \code{findings}, \code{scan_report} and its message list.
+              redteam\_tools: the last AI message's tool calls, \code{package}
+            & \code{redteam_messages} (at most four sandbox tests per audit); \code{red_team_results},
+              \code{tool_rounds} \\
+        \hline
+        \code{report} & A
+            & \code{package}, \code{scan_report}, \code{permission_diff}, \code{findings},
+              \code{dependency_vulns}, \code{red_team_results}, rug-pull fields
+            & \code{final_report}, \code{policy_floor}, \code{policy_reason}, \code{patched_manifest},
+              \code{patch_changes}, \code{errors}; appends one \code{AuditRecord} to
+              \code{audit_history} \\
+        \hline
+    \end{tabular}
+\end{table}

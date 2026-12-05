@@ -1,0 +1,56 @@
+\chapter{Structured Output}
+\label{chap:som}
+
+Two agents return their result in structured output mode (\code{with_structured_output}), so the LLM's
+answer is parsed and validated as a Pydantic model before it reaches the shared state.
+
+\section{AuditFindings (Threat Analyst)}
+\label{sec:auditfindings}
+
+The analyst works in two stages: a tool-calling loop in the ReAct style \cite{yao_react} gathers
+evidence within a budget of three tool rounds, and a single structured-output call then converts a
+compact dossier of the brief and the tool results into \code{AuditFindings}. The model holds a summary
+and a list of findings, each with an OWASP category and a severity drawn from fixed enumerations, a
+title, the supporting evidence, a confidence constrained to $[0, 1]$, a mitigation, the affected tool and
+a list of references. The prompt requires references to be copied verbatim from retrieved citations or
+OSV identifiers, and the evaluation checks each one against the sources retrieved in that audit.
+
+\section{FinalReport (Report agent)}
+\label{sec:finalreport}
+
+\code{FinalReport} contains the verdict (enumeration), a rationale for a non-expert reader and the
+required mitigations. The verdict proposed by the LLM may equal or exceed the minimum computed by a
+deterministic policy, never fall below it.
+
+The minimum is the strictest verdict given by rules that do not rest on a single LLM answer. Block
+follows when the mock agent obeyed in the sandbox, a finding is critical, a rug pull was detected, or a
+tool name impersonates another tool with look-alike characters. Install with mitigations follows from a
+medium or high finding, a dependency with known vulnerabilities or added since the last approved version,
+an unjustified permission, or, online only, a dependency that OSV could not check. Otherwise the minimum
+is install, and \code{policy_reason} lists every rule that fired. Severity is the higher of the analyst's
+rating and the scanner's own hint, so an LLM that under-rates a finding cannot lower the minimum. When
+the LLM proposes a lower verdict, the code replaces it with the minimum and adds a line to
+\code{errors}. One ceiling works the other way: with no rule fired and no finding above low, an LLM
+install with mitigations is replaced by install, while an LLM block is kept and logged, because a false
+block costs less than a missed attack. A non-install verdict without mitigations receives the policy's
+mitigations. If the call fails, the policy report is used: the minimum verdict, a rationale built from
+the policy reasons, the findings and the sandbox result, and the policy mitigations.
+
+\section{Validation and fallback}
+\label{sec:validation}
+
+Schema validation alone does not guarantee a useful answer: the findings list defaults to empty, so an
+empty answer validates. The analyst therefore retries once when the answer is empty although the scanner
+raised flags and uses rule-based findings when the call fails or remains empty; each such finding
+receives up to three citations from its own chapter retrieved in that audit. A safety net re-adds any
+critical rule-based finding that the LLM omits and raises one that it underrates, so the LLM can refine
+the findings but cannot remove or weaken the most severe one. Every fallback and correction is recorded
+in the state and counted by the evaluation.
+
+Since the analyst also reads the package text and the policy minimum uses its severities, two
+deterministic checks follow the structured-output call, before the safety net. A finding that names an
+impostor tool in plain letters is reassigned to the real tool, so that red-team targets it. A finding
+rated above both medium and the rule-based level for its tool must quote the package text. The
+comparison ignores invisible characters, letter case and Cyrillic or Greek look-alike letters from
+Unicode's confusables data \cite{unicode_tr39}, and a finding whose quote is not found is capped at the
+higher of those two levels. An invented quote therefore cannot cause a block.

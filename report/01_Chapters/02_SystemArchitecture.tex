@@ -1,0 +1,42 @@
+\chapter{System Architecture}
+\label{chap:architecture}
+
+\section{LangGraph workflow}
+\label{sec:workflow}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{langgraph_workflow.png}
+    \caption{LangGraph workflow. Shaded boxes are the LLM agents and dashed boxes the other nodes;
+    solid arrows are fixed edges and dashed arrows conditional edges.}
+    \label{fig:workflow}
+\end{figure}
+
+The graph is built with LangGraph \cite{langgraph_persistence} and has nine nodes
+(Figure~\ref{fig:workflow}). \code{intake} is deterministic: it hashes the package and its tools,
+checks for a rug pull and resets the per-run fields. Each of the four agents is an LLM node paired with
+its own tools node, and \code{analyst_findings} is a single structured-output call. Conditional edges
+leave each agent, towards its tools node while it requests tool calls and onwards otherwise, and leave
+\code{analyst_findings}, where \code{should_red_team} decides whether the Red-Team runs
+(Section~\ref{chap:routing}). The command \code{python -m mcp_security_auditor.main graph} prints the
+compiled graph as Mermaid. All LLM calls use the Gemini free tier, and the reported runs use
+gemini-3.5-flash-lite.
+
+\section{Agent roles and toolsets}
+\label{sec:roles}
+
+The four agents have different toolsets. The Inspector calls \code{scan_manifest} and
+\code{check_permissions}, the Threat Analyst \code{search_security_kb} and \code{query_osv}, and the
+Red-Team \code{run_sandbox_test} (Section~\ref{chap:tools}). The Report agent has no tool bound to its
+LLM: it computes the minimum verdict, builds the patched manifest with a deterministic patcher, since a
+rewritten manifest is itself security-relevant, and asks the LLM only for the final report
+(Section~\ref{sec:finalreport}). Agents never call one another; each reads what earlier nodes wrote to
+the shared state. When an LLM call fails (overload, quota or timeout), the agent plays the same
+rule-based step as the offline mode and the failure is printed and recorded in \code{errors}, so an
+audit always ends with a verdict.
+
+After an audit, the user can question the Report agent in the REPL. This Report chat is not a node of
+the graph: it reads the thread's checkpoint, answers in plain or technical language, and writes only its
+own message list and the user's chosen style. Its one tool, \code{start_audit(path)}, runs the whole
+graph on the current thread. It answers only about the audit and cannot change the verdict
+(Section~\ref{sec:reportprompts}).

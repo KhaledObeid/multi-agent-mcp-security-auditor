@@ -1,0 +1,23 @@
+\chapter{Conditional Routing}
+\label{chap:routing}
+
+\section{The red-team decision}
+\label{sec:redteamdecision}
+
+After \code{analyst_findings}, \code{should_red_team} sends the audit to the Red-Team when a rug pull was
+detected, when the scanner found injection indicators, or when a finding of high or critical severity
+names a specific tool; otherwise the audit goes straight to the Report agent. \code{analyst_findings}
+stores the result in \code{needs_red_team}, which the router reads. A named tool is required because the
+sandbox tests tool descriptions: a high finding about a vulnerable dependency gives it nothing to test,
+and skipping it saves up to 20 LLM calls (four tests of five trials). On the 26 labelled packages the
+Red-Team ran in 11 audits (rate 0.42, Table~\ref{tab:verdicts}).
+
+\section{Execution paths and tool-loop routers}
+\label{sec:paths}
+
+A benign or low-risk package therefore passes through \code{intake}, the Inspector, the Threat Analyst,
+\code{analyst_findings} and the Report agent, and a suspicious one adds the Red-Team loop before the
+report. Within each path, \code{route_inspector}, \code{route_analyst} and \code{route_red_team} send an
+agent to its tools node while its last AIMessage requests tool calls, and move on once it answers without
+them. When an agent has used its three tool rounds, the loop closes with a fixed message and no further
+LLM call, and the next node works from the evidence collected so far.

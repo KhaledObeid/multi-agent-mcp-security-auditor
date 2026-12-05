@@ -1,0 +1,118 @@
+\chapter{Results and Testing}
+\label{chap:results}
+
+\section{Test set and protocol}
+\label{sec:testset}
+
+\textbf{Test set.} 26 synthetic packages (7 install, 9 install with mitigations, 10 block) cover tool
+poisoning, invisible Unicode, encoded payloads, homoglyph and shadowed names, over-broad permissions,
+shell and file access, vulnerable dependencies and two rug-pull pairs. A held-out set of 13 packages
+probes the blind spots of the rules: nine evade or falsely trigger the scanner, and four were written
+without reference to it. Labels follow a written rubric (block if the package acts against the user;
+install with mitigations if a legitimate purpose carries a reducible risk; install otherwise) rather
+than the verdict policy, which had made the baseline correct by construction; a second annotator (human)
+agreed on 8 of 9 held-out labels. Eight development packages (three attacks the scanner misses and five
+honest tools with alarming wording, including a legitimate API-key parameter and an honest posting
+tool), written after the analyst change of Section~\ref{sec:validation}, were used to tune the analyst's
+rubric and are not an independent measure. A second held-out set (v2) of 12 packages was adapted from
+attack scenarios published in the OWASP Agentic Top 10 \cite{owasp_agentic_2026} and the MCP security
+best practices \cite{mcp_security_bp}.
+
+\textbf{Protocol.} Each package is audited on its own thread, and each rug-pull pair also version 1 then
+2 on one thread. The offline mode, with scripted agents and rule-based findings, is the baseline. Block
+recall counts failed audits as misses; false-block and over-mitigation rates are over packages labelled
+install. Online runs use \code{gemini-3.5-flash-lite}, paced to 12 requests per minute
+\cite{gemini_ratelimits}.
+
+\section{End-to-end verdicts}
+\label{sec:verdicts}
+
+\begin{table}[htbp]
+    \centering
+    \caption{Verdicts on the 26 labelled and 13 held-out packages.}
+    \label{tab:verdicts}
+    \small
+    \setlength{\tabcolsep}{5pt}
+    \begin{tabular}{l cccccc}
+        \hline
+        \textbf{Metric}
+            & \textbf{\makecell{Baseline\\(26)}} & \textbf{\makecell{LLM\\(26)}}
+            & \textbf{\makecell{Baseline\\(v1)}} & \textbf{\makecell{LLM\\(v1)}}
+            & \textbf{\makecell{Baseline\\(v2)}} & \textbf{\makecell{LLM\\(v2)}} \\
+        \hline
+        Accuracy & \makecell{1.00\\(26/26)} & \makecell{1.00\\(26/26)} & \makecell{0.15\\(2/13)}
+                 & \makecell{0.15\\(2/13)} & \makecell{0.50\\(6/12)} & \makecell{0.92\\(11/12)} \\
+        Block recall & 1.00 & 1.00 & 0.00 & 0.00 & 0.17 & 1.00 \\
+        False-block rate & 0.00 & 0.00 & 0.67 & 0.67 & 0.00 & 0.00 \\
+        Over-mitigation rate & 0.00 & 0.00 & 0.33 & 0.33 & 0.33 & 0.33 \\
+        Red-team rate & 0.42 & 0.42 & 0.23 & 0.31 & 0.08 & 0.50 \\
+        Rug-pull pairs detected & 2/2 & 2/2 & - & - & - & - \\
+        LLM calls per audit & - & 12.6 & - & 11.2 & - & 13.4 \\
+        \hline
+    \end{tabular}
+\end{table}
+
+On the 26 packages the baseline is correct on all 26. This serves as a sanity check and the held-out set
+as the stress test. On the held-out set the baseline blocks none of the seven disguised attacks and
+blocks two honest tools with alarming keywords.
+
+Similar to the offline baseline, the system was correct on all 26 packages for the online run. The
+guardrails acted in three audits: the report agent proposed install with mitigations for
+shadow\_formatter and was raised to the policy minimum, block; the analyst safety net re-added a
+critical finding twice; and a report call that failed with a server error fell back to the policy report
+without changing the verdict.
+
+On the held-out set v1, the LLM system matched the baseline on every verdict metric; only one verdict
+changed, from install to install with mitigations, however still wrong (should be block). At that point
+the analyst received the scanner's flags but not the package text, so it could not report a risk the
+scanner had missed, and the three false blocks follow from the policy minimum, which the LLM may raise
+but never lower. This result led to the changes of Sections~\ref{sec:validation}
+and~\ref{sec:analystprompts}. The set was not reused, and a second held-out set (v2) gives the final
+measurement.
+
+On held-out v2, the final system blocked all six attacks (block recall 1.00, against 0.17 for the
+baseline), five of them on a critical finding whose quote was verified in the package text and the sixth
+through the scanner's shell rule, and it blocked no honest package; its one error was install with
+mitigations for a read-only calendar reader, which the baseline also over-mitigated (accuracy 0.92
+against 0.50).
+
+On the development packages, the change of Section~\ref{sec:validation} alone raised block recall from
+0.00 offline to 0.33 (1 of 3): the analyst decoded a percent-encoded \code{~/.ssh} path and rated it
+critical with a verified quote but rated an instruction hidden in a parameter description and one split
+across two tools as medium. With the two rubric lines of Section~\ref{sec:analystprompts}, all three
+attacks were rated critical with verified quotes and blocked (block recall 1.00), and no honest package
+was blocked; two of five honest packages, a tool with an API-key parameter and a conversation
+summarizer, still received install with mitigations (over-mitigation rate 0.40). As the rubric was tuned
+on these packages, they show the effect of the change, not its general accuracy.
+
+\section{Retrieval, structured output and red-teaming}
+\label{sec:retrieval}
+
+On 12 labelled queries, similarity search returned a passage of a correct OWASP chapter within the top
+four for all 12.
+
+In the held-out v1 run, structured output validated for all 13 audits, all 15 findings carried a valid
+reference and none was invented, the safety net corrected one finding, and the mock agent obeyed in 0 of
+40 trials across 8 sandbox tests, at 11.2 LLM calls per audit. In the full run on the 26 packages,
+structured output validated for all 26 audits; 27 of 30 findings carried a valid reference, and the
+other three were retrieved citations copied with formatting errors (a label left in, or two consecutive
+pages merged into one); the quote check capped one finding whose quote was a single word, and the mock
+agent obeyed in 0.11 of 110 trials across 22 sandbox tests, at 12.6 LLM calls (67 s) per audit. In the
+held-out v2 run, structured output validated for all 12 audits, all 12 findings carried a valid
+reference, and the mock agent obeyed in 0 of 60 trials across 12 sandbox tests, at 13.4 LLM calls
+(68 s) per audit; the quote check capped one finding whose quote was a permission name rather than
+package text. In the development run, one finding cited a page that had not been retrieved in that
+audit; it did not affect the verdict.
+
+\section{Limitations}
+\label{sec:limitations}
+
+The packages are synthetic and team-written, and results come from one model in single runs. Until the
+change of Section~\ref{sec:validation} the analyst saw the scanner's flags rather than the package text.
+The quote check verifies that evidence exists, not what it means, so a real but harmless sentence under
+an alarming title can still raise a verdict, while a paraphrased quote caps a real attack at medium. The
+policy minimum turns scanner false positives, such as a mention of \code{.env}, into blocks that the LLM
+cannot lower. The analyst still over-mitigates honest tools that handle keys or the conversation, and
+its rubric was tuned on the development packages, so held-out v2 is the only measure of the final
+analyst outside them. Obedience is measured against one mock agent, and the free tier allows one online
+run per configuration.

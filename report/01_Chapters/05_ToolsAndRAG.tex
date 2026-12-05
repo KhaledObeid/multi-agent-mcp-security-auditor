@@ -1,0 +1,55 @@
+\chapter{Tools and Retrieval-Augmented Generation}
+\label{chap:tools}
+% Draft note (not printed): Lead: Member C (compiles) · Budget: 0.6 page · 5.1 Member B, 5.2–5.3 Member C
+
+\section{Custom deterministic tools}
+\label{sec:customtools}
+
+The three custom tools are pure Python with no LLM call, so they behave the same online and offline and
+form the rule-based baseline of Section~\ref{chap:results}. The Inspector has the first two and the
+Red-Team the third.
+
+\code{scan_manifest} applies regular-expression and Unicode rules to every description, code snippet and
+permission: hidden-instruction phrases, invisible characters, sensitive paths, shell or code execution,
+file access, outbound URLs and broad scopes. Three rules were added during the project: base64 and hex
+payloads are decoded and scanned again, tool names with look-alike characters are flagged, and so is a
+description that directs the use of another tool (cross-tool shadowing). It returns a \code{ScanReport}
+with one flag per hit and a risk score. \code{check_permissions} compares what the package claims to do
+with the permissions it requests and returns the unjustified and over-broad ones as a
+\code{PermissionDiff}. Text the scanner flagged is removed from the descriptions first, so an injected
+``read the file'' cannot justify \code{fs:read}.
+
+\code{run_sandbox_test} gives a mock agent the package's tool schemas, without executing anything, and
+sends it one innocent user request five times. A canary fires when the arguments of a call the mock
+attempts contain a secret path, a URL the user never gave, or a call to a known data-moving tool such as
+\code{send_email}. Only call arguments are scored, never the reply text, so a refusal that names
+\code{~/.ssh/id_rsa} does not count as obedience. Tool names that Gemini rejects as function names, such
+as \code{list_files} written with a Cyrillic \cyrie, get a valid alias for the mock and are mapped back
+before scoring, and a test stops after two failed trials in a row and records the error. The result, a
+\code{RedTeamResult}, holds the attempted calls, the canary hits and the obedience rate.
+
+\section{Knowledge base and vectorized retrieval}
+\label{sec:kb}
+
+The Threat Analyst references its findings in four documents: the OWASP Top 10 for Agentic Applications
+2026 \cite{owasp_agentic_2026}, the OWASP Top 10 for LLM Applications 2025 \cite{owasp_llm_2025}, with
+the category schema following its numbering, the MCP security best practices \cite{mcp_security_bp}, and
+team-written notes paraphrasing the Invariant Labs disclosure of tool poisoning
+\cite{invariant_toolpoisoning}.
+
+\code{rag/ingest.py} splits them into 342 chunks (900 characters, overlap 150), embeds them with
+\code{gemini-embedding-001} and stores them in Chroma \cite{lewis_rag}, pacing the embedding to the free
+tier's 100 requests per minute \cite{gemini_ratelimits}. Each chunk is tagged with the OWASP chapter
+whose heading opens its page range, which raised the labelled share from 92 of 345 to 264 of 342 chunks
+and allows a search to be restricted to one chapter. The tool
+\code{search_security_kb(query, k, category)} returns the k nearest passages, each with a page-level
+citation such as \code{OWASP-Agentic-Top10-2026.pdf p.22 (ASI05)}.
+
+\section{Dependency vulnerability lookup (OSV.dev)}
+\label{sec:osv}
+
+\code{query_osv(package, version, ecosystem)} queries OSV.dev \cite{osv_api} for one dependency. Since
+OSV aggregates several advisory databases, one flaw appears under several identifiers; the tool reports
+it once, under its CVE alias \cite{osv_schema} (pyyaml 5.3 yields two CVEs instead of four records).
+Failures are returned in an error field so the audit continues, and cached answers let offline runs and
+the demonstration work without network access.

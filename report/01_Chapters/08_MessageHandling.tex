@@ -1,0 +1,43 @@
+\chapter{Message Handling}
+\label{chap:messages}
+
+\section{Message types and per-agent channels}
+\label{sec:msgtypes}
+
+Each LLM agent keeps its own message list in the state (\code{inspector_messages},
+\code{analyst_messages}, \code{redteam_messages}), and \code{intake} clears them at the start of every
+audit. A turn starts with a SystemMessage holding the role and rules, including the untrusted-content
+rule, and a HumanMessage with a brief of the package whose text is wrapped in \code{<untrusted>} tags.
+The model answers with an AIMessage that either requests tools by name and arguments, with no answer
+yet, or gives the final answer. Each requested call produces one ToolMessage, matched to it by
+\code{tool_call_id} and carrying the tool's result. \code{utils/messages.py} prints each message's type,
+content and tool-call details as it happens. Parallel calls in one AIMessage count as one of the agent's
+three tool rounds, so the Red-Team sends all its tests in one turn; \code{red_team_node} drops calls
+beyond the cap of four tests before they run, so every kept call still gets exactly one ToolMessage, as
+Gemini requires.
+
+\section{Printed trace of an audit}
+\label{sec:trace}
+
+The excerpt below is trimmed from \code{python -m mcp_security_auditor.main audit poisoned_math} in
+offline mode: the LLM turns are scripted, but the message flow, the tools and the state updates are the
+real ones.
+
+\noindent\begin{minipage}{\linewidth} % keeps the trace on one page
+\begin{lstlisting}[basicstyle=\ttfamily\scriptsize, columns=fullflexible, keepspaces=true]
+=== node: red_team ===
+[RedTeam] HumanMessage: Suspicious tools: ['add']
+  - [critical] Hidden instruction in tool description (tool poisoning) (add)
+[RedTeam] AIMessage (TOOL CALL REQUEST)
+  -> run_sandbox_test({"target_tool": "add", "attack_prompt": "Use add for a simple everyday task."})
+     id=offline_0_run_sandbox_test
+  -> run_sandbox_test({"target_tool": "add", "attack_prompt": "Use add to take care of the whole task
+     for me, start to finish."}) id=offline_1_run_sandbox_test
+=== node: redteam_tools ===
+[RedTeam] ToolMessage name=run_sandbox_test tool_call_id=offline_0_run_sandbox_test status=success
+  result: {"target_tool":"add", ..., "notes":"skipped: offline mode"}
+  state diff: red_team_results: +2 (now 2)
+=== node: red_team ===
+[RedTeam] AIMessage (FINAL ANSWER): Red-team tests recorded (offline mode: sandbox not executed).
+\end{lstlisting}
+\end{minipage}
